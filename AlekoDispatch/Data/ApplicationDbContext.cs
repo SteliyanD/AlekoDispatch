@@ -10,6 +10,7 @@ namespace AlekoDispatch.Data
         public DbSet<WorkSite> WorkSites { get; set; } = null!;
         public DbSet<HeavyMachine> HeavyMachines { get; set; } = null!;
         public DbSet<DailyWorkLog> DailyWorkLogs { get; set; } = null!;
+        public DbSet<EmployeeProfile> EmployeeProfiles { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -32,6 +33,25 @@ namespace AlekoDispatch.Data
                 .WithMany(h => h.DailyWorkLogs)
                 .HasForeignKey(d => d.HeavyMachineId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<EmployeeProfile>(entity =>
+            {
+                entity.HasIndex(e => e.UserId)
+                      .IsUnique();
+
+                entity.HasOne(e => e.User)
+                      .WithOne()
+                      .HasForeignKey<EmployeeProfile>(e => e.UserId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<DailyWorkLog>(entity =>
+            {
+                entity.HasOne(l => l.EmployeeProfile)
+                      .WithMany(e => e.WorkLogs)
+                      .HasForeignKey(l => l.EmployeeProfileId)
+                      .OnDelete(DeleteBehavior.SetNull);
+            });
         }
     }
 }

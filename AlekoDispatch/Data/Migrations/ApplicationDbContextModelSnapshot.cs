@@ -33,6 +33,9 @@ namespace AlekoDispatch.Data.Migrations
                     b.Property<double>("DebrisHauledTons")
                         .HasColumnType("float");
 
+                    b.Property<int?>("EmployeeProfileId")
+                        .HasColumnType("int");
+
                     b.Property<double>("FuelConsumedLiters")
                         .HasColumnType("float");
 
@@ -59,11 +62,56 @@ namespace AlekoDispatch.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EmployeeProfileId");
+
                     b.HasIndex("HeavyMachineId");
 
                     b.HasIndex("WorkSiteId");
 
                     b.ToTable("DailyWorkLogs");
+                });
+
+            modelBuilder.Entity("AlekoDispatch.Data.Models.EmployeeProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("HireDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Position")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("EmployeeProfiles");
                 });
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.HeavyMachine", b =>
@@ -346,6 +394,11 @@ namespace AlekoDispatch.Data.Migrations
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.DailyWorkLog", b =>
                 {
+                    b.HasOne("AlekoDispatch.Data.Models.EmployeeProfile", "EmployeeProfile")
+                        .WithMany("WorkLogs")
+                        .HasForeignKey("EmployeeProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("AlekoDispatch.Data.Models.HeavyMachine", "HeavyMachine")
                         .WithMany("DailyWorkLogs")
                         .HasForeignKey("HeavyMachineId")
@@ -358,9 +411,22 @@ namespace AlekoDispatch.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.Navigation("EmployeeProfile");
+
                     b.Navigation("HeavyMachine");
 
                     b.Navigation("WorkSite");
+                });
+
+            modelBuilder.Entity("AlekoDispatch.Data.Models.EmployeeProfile", b =>
+                {
+                    b.HasOne("Microsoft.AspNetCore.Identity.IdentityUser", "User")
+                        .WithOne()
+                        .HasForeignKey("AlekoDispatch.Data.Models.EmployeeProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.HeavyMachine", b =>
@@ -422,6 +488,11 @@ namespace AlekoDispatch.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AlekoDispatch.Data.Models.EmployeeProfile", b =>
+                {
+                    b.Navigation("WorkLogs");
                 });
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.HeavyMachine", b =>

@@ -39,5 +39,11 @@ namespace AlekoDispatch.Data.Models
 
         [MaxLength(ValidationConstants.LogNotesMaxLength)]
         public string? Notes { get; set; }
+
+        // Keeping this nullable preserves backward compatibility with historical logs and prevents cascade-delete loss of shift records
+        public int? EmployeeProfileId { get; set; }
+
+        [ForeignKey(nameof(EmployeeProfileId))]
+        public EmployeeProfile? EmployeeProfile { get; set; }
     }
 }

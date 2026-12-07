@@ -35,5 +35,17 @@
         public const int LogOperatorNameMaxLength = 80;
 
         public const int LogNotesMaxLength = 1000;
+
+        // EmployeeProfile
+        public const int EmployeeFullNameMinLength = 2;
+        public const int EmployeeFullNameMaxLength = 100;
+
+        public const int EmployeePositionMinLength = 2;
+        public const int EmployeePositionMaxLength = 60;
+
+        public const int EmployeePhoneMaxLength = 20;
+
+        public const double EmployeeHourlyRateMinValue = 0.0;
+        public const double EmployeeHourlyRateMaxValue = 500.0;
     }
 }
