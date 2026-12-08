@@ -1,0 +1,136 @@
+@page
+@namespace AlekoDispatch.Areas.Identity.Pages.Account
+@model RegisterModel
+
+@{
+    ViewData["Title"] = "Register Operator";
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h1 class="display-5 fw-normal mb-1">@ViewData["Title"]</h1>
+        <p class="lead text-muted mb-0">
+            Create an operator account to log daily shifts and track machine hours.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8 col-xl-7">
+            <div class="card border">
+                <div class="card-header bg-light py-3">
+                    <h5 class="mb-0">Operator Account Details</h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form id="registerForm"
+                          asp-route-returnUrl="@Model.ReturnUrl"
+                          method="post">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"
+                             role="alert">
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.FullName"
+                                           class="form-control"
+                                           aria-required="true"
+                                           placeholder="Georgi Petrov" />
+                                    <label asp-for="Input.FullName">Full Name</label>
+                                    <span asp-validation-for="Input.FullName"
+                                          class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.Position"
+                                           class="form-control"
+                                           aria-required="true"
+                                           placeholder="Excavator Operator" />
+                                    <label asp-for="Input.Position">Position / Role</label>
+                                    <span asp-validation-for="Input.Position"
+                                          class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.PhoneNumber"
+                                   class="form-control"
+                                   placeholder="+359 888 000 000" />
+                            <label asp-for="Input.PhoneNumber">Phone Number (Optional)</label>
+                            <span asp-validation-for="Input.PhoneNumber"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <h6 class="mb-3">Login Credentials</h6>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Email"
+                                   class="form-control"
+                                   autocomplete="username"
+                                   aria-required="true"
+                                   placeholder="name@aleko.bg" />
+                            <label asp-for="Input.Email">Email</label>
+                            <span asp-validation-for="Input.Email"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.Password"
+                                           class="form-control"
+                                           autocomplete="new-password"
+                                           aria-required="true"
+                                           placeholder="Password" />
+                                    <label asp-for="Input.Password">Password</label>
+                                    <span asp-validation-for="Input.Password"
+                                          class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-floating mb-3">
+                                    <input asp-for="Input.ConfirmPassword"
+                                           class="form-control"
+                                           autocomplete="new-password"
+                                           aria-required="true"
+                                           placeholder="Confirm Password" />
+                                    <label asp-for="Input.ConfirmPassword">Confirm Password</label>
+                                    <span asp-validation-for="Input.ConfirmPassword"
+                                          class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
+                            <a asp-page="./Login"
+                               asp-route-returnUrl="@Model.ReturnUrl"
+                               class="btn btn-outline-secondary">
+                                Back to Login
+                            </a>
+
+                            <button id="registerSubmit"
+                                    type="submit"
+                                    class="btn btn-primary px-4">
+                                Register Operator
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

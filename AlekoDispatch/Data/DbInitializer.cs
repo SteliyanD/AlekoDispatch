@@ -1,5 +1,4 @@
-﻿
-using AlekoDispatch.Data.Enums;
+﻿using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Data.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +16,7 @@ namespace AlekoDispatch.Data
             await context.Database.MigrateAsync();
 
             // Roles setup
-            string[] roleNames = { "Administrator", "Employee" };
+            string[] roleNames = { "Administrator", "User" };
             foreach (var roleName in roleNames)
             {
                 if (!await roleManager.RoleExistsAsync(roleName))
@@ -59,7 +58,7 @@ namespace AlekoDispatch.Data
                     $"Assigning Administrator role to '{adminEmail}'");
             }
 
-            // Default employee account for testing non-admin role access
+            // Default operator account for testing non-admin role access
             string employeeEmail = "employee@aleko.bg";
             if (await userManager.FindByEmailAsync(employeeEmail) == null)
             {
@@ -80,11 +79,54 @@ namespace AlekoDispatch.Data
 
                 var employeeRoleResult = await userManager.AddToRoleAsync(
                     employeeUser,
-                    "Employee");
+                    "User");
 
                 EnsureIdentitySuccess(
                     employeeRoleResult,
-                    $"Assigning Employee role to '{employeeEmail}'");
+                    $"Assigning User role to '{employeeEmail}'");
+            }
+
+            // EmployeeProfiles seeding (1:1 linked to IdentityUsers)
+            if (!await context.EmployeeProfiles.AnyAsync())
+            {
+                var adminUser = await userManager.FindByEmailAsync(adminEmail);
+                var employeeUser = await userManager.FindByEmailAsync(employeeEmail);
+
+                var profiles = new List<EmployeeProfile>();
+
+                if (adminUser != null)
+                {
+                    profiles.Add(new EmployeeProfile
+                    {
+                        UserId = adminUser.Id,
+                        FullName = "Aleko Ivanov",
+                        Position = "Fleet & Site Manager",
+                        PhoneNumber = "+359 888 100 200",
+                        HourlyRate = 32.00m,
+                        HireDate = new DateTime(2024, 3, 15),
+                        IsActive = true
+                    });
+                }
+
+                if (employeeUser != null)
+                {
+                    profiles.Add(new EmployeeProfile
+                    {
+                        UserId = employeeUser.Id,
+                        FullName = "Georgi Petrov",
+                        Position = "Heavy Excavator Operator",
+                        PhoneNumber = "+359 888 300 400",
+                        HourlyRate = 24.50m,
+                        HireDate = new DateTime(2025, 1, 10),
+                        IsActive = true
+                    });
+                }
+
+                if (profiles.Any())
+                {
+                    await context.EmployeeProfiles.AddRangeAsync(profiles);
+                    await context.SaveChangesAsync();
+                }
             }
 
             // WorkSites seeding with static dates respecting StartDate <= TargetCompletionDate / CompletedDate
@@ -199,7 +241,7 @@ namespace AlekoDispatch.Data
                 await context.SaveChangesAsync();
             }
 
-            // DailyWorkLogs seeding (strictly linked to active work sites, operational machines, and system user emails)
+            // DailyWorkLogs seeding (linked to active work sites, operational machines, and employee profiles)
             if (!await context.DailyWorkLogs.AnyAsync())
             {
                 var activeSite = await context.WorkSites
@@ -213,6 +255,12 @@ namespace AlekoDispatch.Data
                 var dumpTruck = await context.HeavyMachines
                     .FirstOrDefaultAsync(m => m.InventoryNumber == "EH-302" && m.IsOperational);
 
+                var employeeProfile = await context.EmployeeProfiles
+                    .FirstOrDefaultAsync(p => p.User.Email == employeeEmail);
+
+                var adminProfile = await context.EmployeeProfiles
+                    .FirstOrDefaultAsync(p => p.User.Email == adminEmail);
+
                 if (activeSite != null && excavator != null && dumpTruck != null)
                 {
                     var logs = new List<DailyWorkLog>
@@ -222,7 +270,8 @@ namespace AlekoDispatch.Data
                             LogDate = new DateTime(2026, 11, 12),
                             WorkSiteId = activeSite.Id,
                             HeavyMachineId = excavator.Id,
-                            OperatorName = employeeEmail,
+                            EmployeeProfileId = employeeProfile?.Id,
+                            OperatorName = employeeProfile?.FullName ?? employeeEmail,
                             HoursWorked = 8.5,
                             FuelConsumedLiters = 162.0,
                             DebrisHauledTons = 0.0,
@@ -233,7 +282,8 @@ namespace AlekoDispatch.Data
                             LogDate = new DateTime(2026, 11, 13),
                             WorkSiteId = activeSite.Id,
                             HeavyMachineId = dumpTruck.Id,
-                            OperatorName = adminEmail,
+                            EmployeeProfileId = adminProfile?.Id,
+                            OperatorName = adminProfile?.FullName ?? adminEmail,
                             HoursWorked = 8.0,
                             FuelConsumedLiters = 135.5,
                             DebrisHauledTons = 148.0,
