@@ -1,0 +1,16 @@
+﻿namespace AlekoDispatch.ViewModels.Employees
+{
+    public class EmployeeProfileViewModel
+    {
+        public int Id { get; set; }
+        public string FullName { get; set; } = null!;
+        public string Position { get; set; } = null!;
+        public string? PhoneNumber { get; set; }
+        public string Email { get; set; } = null!;
+        public decimal HourlyRate { get; set; }
+        public string HireDate { get; set; } = null!;
+        public bool IsActive { get; set; }
+        public decimal TotalHoursWorked { get; set; }
+        public decimal TotalEarnings { get; set; }
+    }
+}
