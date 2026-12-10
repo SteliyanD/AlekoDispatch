@@ -15,5 +15,11 @@ namespace AlekoDispatch.Services
             int? workSiteId = null,
             bool showAllTime = false);
         Task<IEnumerable<SelectListItem>> GetActiveEmployeesSelectListAsync();
+
+        // Admin operations
+        Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null);
+        Task<EmployeeEditFormModel?> GetForEditAsync(int id);
+        Task<bool> UpdateAsync(EmployeeEditFormModel model);
+        Task<bool> ToggleActiveStatusAsync(int id);
     }
 }

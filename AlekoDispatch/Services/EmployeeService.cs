@@ -138,5 +138,104 @@ namespace AlekoDispatch.Services
                 })
                 .ToListAsync();
         }
+
+        public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null)
+        {
+            var query = _context.EmployeeProfiles
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (isActive.HasValue)
+            {
+                query = query.Where(e => e.IsActive == isActive.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var normalizedSearch = searchTerm.Trim().ToLower();
+                query = query.Where(e =>
+                    e.FullName.ToLower().Contains(normalizedSearch) ||
+                    e.Position.ToLower().Contains(normalizedSearch) ||
+                    (e.User.Email != null && e.User.Email.ToLower().Contains(normalizedSearch)));
+            }
+
+            var employees = await query
+                .OrderByDescending(e => e.IsActive)
+                .ThenBy(e => e.FullName)
+                .Select(e => new EmployeeProfileViewModel
+                {
+                    Id = e.Id,
+                    FullName = e.FullName,
+                    Position = e.Position,
+                    PhoneNumber = e.PhoneNumber,
+                    Email = e.User.Email ?? string.Empty,
+                    HourlyRate = e.HourlyRate,
+                    HireDate = e.HireDate.ToString("dd.MM.yyyy"),
+                    IsActive = e.IsActive,
+                    TotalHoursWorked = e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m,
+                    TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
+                })
+                .ToListAsync();
+
+            return new EmployeeAdminQueryViewModel
+            {
+                SearchTerm = searchTerm,
+                IsActive = isActive,
+                Employees = employees
+            };
+        }
+
+        public async Task<EmployeeEditFormModel?> GetForEditAsync(int id)
+        {
+            return await _context.EmployeeProfiles
+                .AsNoTracking()
+                .Where(e => e.Id == id)
+                .Select(e => new EmployeeEditFormModel
+                {
+                    Id = e.Id,
+                    Email = e.User.Email ?? string.Empty,
+                    FullName = e.FullName,
+                    Position = e.Position,
+                    PhoneNumber = e.PhoneNumber,
+                    HourlyRate = e.HourlyRate,
+                    HireDate = e.HireDate,
+                    IsActive = e.IsActive
+                })
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task<bool> UpdateAsync(EmployeeEditFormModel model)
+        {
+            var employee = await _context.EmployeeProfiles.FindAsync(model.Id);
+            if (employee == null)
+            {
+                return false;
+            }
+
+            employee.FullName = model.FullName.Trim();
+            employee.Position = model.Position.Trim();
+            employee.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber)
+                ? null
+                : model.PhoneNumber.Trim();
+            employee.HourlyRate = model.HourlyRate;
+            employee.HireDate = model.HireDate;
+            employee.IsActive = model.IsActive;
+
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> ToggleActiveStatusAsync(int id)
+        {
+            var employee = await _context.EmployeeProfiles.FindAsync(id);
+            if (employee == null)
+            {
+                return false;
+            }
+
+            employee.IsActive = !employee.IsActive;
+            await _context.SaveChangesAsync();
+            return true;
+        }
     }
 }

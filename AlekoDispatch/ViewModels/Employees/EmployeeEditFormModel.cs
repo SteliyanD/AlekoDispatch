@@ -1,0 +1,49 @@
+﻿using System.ComponentModel.DataAnnotations;
+using AlekoDispatch.Common;
+
+namespace AlekoDispatch.ViewModels.Employees
+{
+    public class EmployeeEditFormModel
+    {
+        public int Id { get; set; }
+
+        public string Email { get; set; } = string.Empty;
+
+        [Required]
+        [StringLength(
+            ValidationConstants.EmployeeFullNameMaxLength,
+            MinimumLength = ValidationConstants.EmployeeFullNameMinLength,
+            ErrorMessage = "The {0} must be between {2} and {1} characters long.")]
+        [Display(Name = "Full Name")]
+        public string FullName { get; set; } = null!;
+
+        [Required]
+        [StringLength(
+            ValidationConstants.EmployeePositionMaxLength,
+            MinimumLength = ValidationConstants.EmployeePositionMinLength,
+            ErrorMessage = "The {0} must be between {2} and {1} characters long.")]
+        [Display(Name = "Position")]
+        public string Position { get; set; } = null!;
+
+        [Phone]
+        [MaxLength(ValidationConstants.EmployeePhoneMaxLength)]
+        [Display(Name = "Phone Number")]
+        public string? PhoneNumber { get; set; }
+
+        [Required]
+        [Range(
+            ValidationConstants.EmployeeHourlyRateMinValue,
+            ValidationConstants.EmployeeHourlyRateMaxValue,
+            ErrorMessage = "Hourly rate must be between {1} and {2} BGN.")]
+        [Display(Name = "Hourly Rate (BGN)")]
+        public decimal HourlyRate { get; set; }
+
+        [Required]
+        [DataType(DataType.Date)]
+        [Display(Name = "Hire Date")]
+        public DateTime HireDate { get; set; }
+
+        [Display(Name = "Active Status")]
+        public bool IsActive { get; set; }
+    }
+}
