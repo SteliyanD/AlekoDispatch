@@ -8,7 +8,12 @@ namespace AlekoDispatch.Services
     {
         Task<EmployeeProfile?> GetEntityByUserIdAsync(string userId);
         Task<EmployeeProfileViewModel?> GetProfileByUserIdAsync(string userId);
-        Task<EmployeeMyHoursViewModel?> GetMyHoursAsync(string userId);
+        Task<EmployeeMyHoursViewModel?> GetMyHoursAsync(
+            string userId,
+            int? year = null,
+            int? month = null,
+            int? workSiteId = null,
+            bool showAllTime = false);
         Task<IEnumerable<SelectListItem>> GetActiveEmployeesSelectListAsync();
     }
 }

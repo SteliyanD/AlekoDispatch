@@ -110,7 +110,7 @@ namespace AlekoDispatch.Services
             };
         }
 
-        public async Task CreateAsync(DailyWorkLogFormModel model)
+        public async Task CreateAsync(DailyWorkLogFormModel model, string userId, string? fallbackOperatorName = null)
         {
             var machine = await _context.HeavyMachines.FindAsync(model.HeavyMachineId);
             if (machine == null || !machine.IsOperational)
@@ -124,15 +124,29 @@ namespace AlekoDispatch.Services
                 throw new InvalidOperationException("Work logs can only be recorded for active work sites.");
             }
 
+            var employeeProfile = await _context.EmployeeProfiles
+                .AsNoTracking()
+                .FirstOrDefaultAsync(e => e.UserId == userId);
+
+            if (employeeProfile != null && !employeeProfile.IsActive)
+            {
+                throw new InvalidOperationException("Your employee profile is inactive. You cannot record new work logs.");
+            }
+
+            var operatorName = employeeProfile?.FullName
+                ?? fallbackOperatorName
+                ?? "Unknown Operator";
+
             var log = new DailyWorkLog
             {
                 LogDate = model.LogDate,
                 WorkSiteId = model.WorkSiteId,
                 HeavyMachineId = model.HeavyMachineId,
+                EmployeeProfileId = employeeProfile?.Id,
                 HoursWorked = model.HoursWorked,
                 FuelConsumedLiters = model.FuelConsumedLiters,
                 DebrisHauledTons = model.DebrisHauledTons,
-                OperatorName = model.OperatorName,
+                OperatorName = operatorName,
                 Notes = model.Notes
             };
 

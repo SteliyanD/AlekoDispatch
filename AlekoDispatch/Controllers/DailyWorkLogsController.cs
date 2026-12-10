@@ -1,4 +1,5 @@
-﻿using AlekoDispatch.Services;
+﻿using System.Security.Claims;
+using AlekoDispatch.Services;
 using AlekoDispatch.ViewModels.DailyWorkLogs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,10 +10,14 @@ namespace AlekoDispatch.Controllers
     public class DailyWorkLogsController : Controller
     {
         private readonly IDailyWorkLogService _logService;
+        private readonly IEmployeeService _employeeService;
 
-        public DailyWorkLogsController(IDailyWorkLogService logService)
+        public DailyWorkLogsController(
+            IDailyWorkLogService logService,
+            IEmployeeService employeeService)
         {
             _logService = logService;
+            _employeeService = employeeService;
         }
 
         // GET: /DailyWorkLogs
@@ -27,11 +32,40 @@ namespace AlekoDispatch.Controllers
             return View(model);
         }
 
+        // GET: /DailyWorkLogs/MyHours
+        [HttpGet]
+        public async Task<IActionResult> MyHours(
+            [FromQuery] int? year,
+            [FromQuery] int? month,
+            [FromQuery] int? workSiteId,
+            [FromQuery] bool showAllTime = false)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
+
+            var model = await _employeeService.GetMyHoursAsync(userId, year, month, workSiteId, showAllTime);
+            if (model == null)
+            {
+                TempData["ErrorMessage"] = "No employee profile is linked to your account.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            return View(model);
+        }
+
         // GET: /DailyWorkLogs/Create
         [HttpGet]
         public async Task<IActionResult> Create()
         {
-            var defaultOperator = User.Identity?.Name;
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var profile = !string.IsNullOrEmpty(userId)
+                ? await _employeeService.GetEntityByUserIdAsync(userId)
+                : null;
+
+            var defaultOperator = profile?.FullName ?? User.Identity?.Name;
             var model = await _logService.GetNewLogFormModelAsync(defaultOperator);
             return View(model);
         }
@@ -41,9 +75,11 @@ namespace AlekoDispatch.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(DailyWorkLogFormModel model)
         {
-            model.OperatorName = User.Identity?.Name ?? string.Empty;
-            ModelState.Remove(nameof(model.OperatorName));
-            TryValidateModel(model);
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Challenge();
+            }
 
             if (!ModelState.IsValid)
             {
@@ -54,8 +90,8 @@ namespace AlekoDispatch.Controllers
 
             try
             {
-                await _logService.CreateAsync(model);
-                return RedirectToAction(nameof(Index));
+                await _logService.CreateAsync(model, userId, User.Identity?.Name);
+                return RedirectToAction(nameof(MyHours));
             }
             catch (InvalidOperationException ex)
             {

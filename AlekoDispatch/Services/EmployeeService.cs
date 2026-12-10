@@ -44,7 +44,12 @@ namespace AlekoDispatch.Services
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<EmployeeMyHoursViewModel?> GetMyHoursAsync(string userId)
+        public async Task<EmployeeMyHoursViewModel?> GetMyHoursAsync(
+            string userId,
+            int? year = null,
+            int? month = null,
+            int? workSiteId = null,
+            bool showAllTime = false)
         {
             var profile = await GetProfileByUserIdAsync(userId);
             if (profile == null)
@@ -52,9 +57,29 @@ namespace AlekoDispatch.Services
                 return null;
             }
 
-            var logs = await _context.DailyWorkLogs
+            int? activeYear = showAllTime ? null : (year ?? DateTime.Today.Year);
+            int? activeMonth = showAllTime ? null : (month ?? DateTime.Today.Month);
+
+            var query = _context.DailyWorkLogs
                 .AsNoTracking()
-                .Where(l => l.EmployeeProfileId == profile.Id)
+                .Where(l => l.EmployeeProfileId == profile.Id);
+
+            if (activeYear.HasValue)
+            {
+                query = query.Where(l => l.LogDate.Year == activeYear.Value);
+            }
+
+            if (activeMonth.HasValue)
+            {
+                query = query.Where(l => l.LogDate.Month == activeMonth.Value);
+            }
+
+            if (workSiteId.HasValue)
+            {
+                query = query.Where(l => l.WorkSiteId == workSiteId.Value);
+            }
+
+            var logs = await query
                 .OrderByDescending(l => l.LogDate)
                 .ThenByDescending(l => l.Id)
                 .Select(l => new DailyWorkLogIndexViewModel
@@ -74,9 +99,28 @@ namespace AlekoDispatch.Services
                 })
                 .ToListAsync();
 
+            var filteredHours = logs.Sum(l => (decimal)l.HoursWorked);
+
+            var workSites = await _context.WorkSites
+                .AsNoTracking()
+                .OrderBy(s => s.Name)
+                .Select(s => new SelectListItem
+                {
+                    Value = s.Id.ToString(),
+                    Text = $"{s.Name} ({s.Location})"
+                })
+                .ToListAsync();
+
             return new EmployeeMyHoursViewModel
             {
                 Profile = profile,
+                Year = activeYear,
+                Month = activeMonth,
+                WorkSiteId = workSiteId,
+                ShowAllTime = showAllTime,
+                FilteredHoursWorked = filteredHours,
+                FilteredEarnings = filteredHours * profile.HourlyRate,
+                WorkSites = workSites,
                 WorkLogs = logs
             };
         }

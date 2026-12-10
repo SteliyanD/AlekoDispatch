@@ -14,7 +14,7 @@ namespace AlekoDispatch.Services
 
         Task<DailyWorkLogFormModel> GetNewLogFormModelAsync(string? defaultOperatorName = null);
 
-        Task CreateAsync(DailyWorkLogFormModel model);
+        Task CreateAsync(DailyWorkLogFormModel model, string userId, string? fallbackOperatorName = null);
 
         Task<bool> DeleteAsync(int id);
 

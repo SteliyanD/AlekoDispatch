@@ -40,12 +40,8 @@ namespace AlekoDispatch.ViewModels.DailyWorkLogs
         [Display(Name = "Debris Hauled (Tons)")]
         public double DebrisHauledTons { get; set; }
 
-        [Required]
-        [StringLength(
-            ValidationConstants.LogOperatorNameMaxLength,
-            MinimumLength = ValidationConstants.LogOperatorNameMinLength)]
         [Display(Name = "Operator Name")]
-        public string OperatorName { get; set; } = null!;
+        public string? OperatorName { get; set; }
 
         [MaxLength(ValidationConstants.LogNotesMaxLength)]
         [Display(Name = "Shift Notes / Observations")]

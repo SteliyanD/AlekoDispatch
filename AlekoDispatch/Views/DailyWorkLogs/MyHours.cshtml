@@ -1,0 +1,233 @@
+﻿@using System.Globalization
+@using AlekoDispatch.ViewModels.Employees
+
+@model EmployeeMyHoursViewModel
+
+@{
+    ViewData["Title"] = "My Hours";
+
+    int currentYear = DateTime.Today.Year;
+    int currentMonth = DateTime.Today.Month;
+
+    bool isDefaultCurrentMonth =
+        !Model.ShowAllTime &&
+        Model.Year == currentYear &&
+        Model.Month == currentMonth &&
+        !Model.WorkSiteId.HasValue;
+
+    string periodLabel = Model.ShowAllTime
+        ? "All Time"
+        : $"{CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(Model.Month ?? currentMonth)} {Model.Year ?? currentYear}";
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1>@Model.Profile.FullName</h1>
+        <p class="text-muted mb-0">
+            @Model.Profile.Position
+            @if (!string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber))
+            {
+                <span>&bull; @Model.Profile.PhoneNumber</span>
+            }
+            <span>&bull; Hired @Model.Profile.HireDate</span>
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            All Work Logs
+        </a>
+
+        @if (Model.Profile.IsActive)
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                Log Daily Shift
+            </a>
+        }
+    </div>
+</div>
+
+@if (!Model.Profile.IsActive)
+{
+    <div class="alert alert-warning" role="alert">
+        Your operator profile is currently marked as <strong>Inactive</strong>. Contact an administrator to log new shifts.
+    </div>
+}
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="small text-muted">Hours Worked (@periodLabel)</div>
+                <div class="fs-4 fw-semibold">@Model.FilteredHoursWorked.ToString("N1") hrs</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="small text-muted">Hourly Rate</div>
+                <div class="fs-4 fw-semibold">@Model.Profile.HourlyRate.ToString("N2") BGN/h</div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="small text-muted">Estimated Earnings (@periodLabel)</div>
+                <div class="fs-4 fw-semibold">@Model.FilteredEarnings.ToString("N2") BGN</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form asp-action="MyHours" method="get">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                    <label asp-for="Month" class="form-label">
+                        Month
+                    </label>
+
+                    <select asp-for="Month" class="form-select">
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m">
+                                @CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(m)
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label asp-for="Year" class="form-label">
+                        Year
+                    </label>
+
+                    <select asp-for="Year" class="form-select">
+                        @for (int y = currentYear; y >= currentYear - 3; y--)
+                        {
+                            <option value="@y">@y</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="WorkSiteId" class="form-label">
+                        Work Site
+                    </label>
+
+                    <select asp-for="WorkSiteId"
+                            asp-items="Model.WorkSites"
+                            class="form-select">
+                        <option value="">All Work Sites</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        Filter
+                    </button>
+
+                    @if (!Model.ShowAllTime)
+                    {
+                        <a asp-action="MyHours"
+                           asp-route-showAllTime="true"
+                           asp-route-workSiteId="@Model.WorkSiteId"
+                           class="btn btn-outline-secondary text-nowrap">
+                            All Time
+                        </a>
+                    }
+
+                    @if (!isDefaultCurrentMonth)
+                    {
+                        <a asp-action="MyHours"
+                           class="btn btn-outline-secondary text-nowrap">
+                            This Month
+                        </a>
+                    }
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.WorkLogs.Any())
+{
+    <p class="text-muted">
+        No work logs found for <strong>@periodLabel</strong>.
+        @if (!Model.ShowAllTime)
+        {
+            <a asp-action="MyHours" asp-route-showAllTime="true">View all-time logs</a>
+            <span>or log a new shift.</span>
+        }
+    </p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Work Site</th>
+                    <th>Machine</th>
+                    <th class="text-end">Hours Worked</th>
+                    <th class="text-end">Fuel Used</th>
+                    <th class="text-end">Debris Hauled</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var log in Model.WorkLogs)
+                {
+                    <tr>
+                        <td>@log.LogDate</td>
+
+                        <td>
+                            <a asp-controller="WorkSites"
+                               asp-action="Details"
+                               asp-route-id="@log.WorkSiteId">
+                                @log.WorkSiteName
+                            </a>
+                        </td>
+
+                        <td>
+                            <a asp-controller="HeavyMachines"
+                               asp-action="Details"
+                               asp-route-id="@log.HeavyMachineId">
+                                @log.MachineName
+                            </a>
+
+                            <div class="small text-muted">
+                                @log.MachineInventoryNumber
+                            </div>
+                        </td>
+
+                        <td class="text-end">
+                            @log.HoursWorked.ToString("N1") hrs
+                        </td>
+
+                        <td class="text-end">
+                            @log.FuelConsumedLiters.ToString("N1") L
+                        </td>
+
+                        <td class="text-end">
+                            @log.DebrisHauledTons.ToString("N1") t
+                        </td>
+
+                        <td>
+                            @(string.IsNullOrWhiteSpace(log.Notes)
+                                ? "—"
+                                : log.Notes)
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
