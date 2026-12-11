@@ -1,0 +1,81 @@
+﻿using AlekoDispatch.Services;
+using AlekoDispatch.ViewModels.Employees;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace AlekoDispatch.Controllers
+{
+    [Authorize(Roles = "Administrator")]
+    public class EmployeesController : Controller
+    {
+        private readonly IEmployeeService _employeeService;
+
+        public EmployeesController(IEmployeeService employeeService)
+        {
+            _employeeService = employeeService;
+        }
+
+        // GET: /Employees
+        [HttpGet]
+        public async Task<IActionResult> Index(
+            [FromQuery] string? searchTerm,
+            [FromQuery] bool? isActive)
+        {
+            var model = await _employeeService.GetAllAdminAsync(searchTerm, isActive);
+            return View(model);
+        }
+
+        // GET: /Employees/Edit/{id}
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var model = await _employeeService.GetForEditAsync(id);
+            if (model == null)
+            {
+                return NotFound();
+            }
+
+            return View(model);
+        }
+
+        // POST: /Employees/Edit/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, EmployeeEditFormModel model)
+        {
+            if (id != model.Id)
+            {
+                return BadRequest();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            var updated = await _employeeService.UpdateAsync(model);
+            if (!updated)
+            {
+                return NotFound();
+            }
+
+            TempData["SuccessMessage"] = $"Employee profile for {model.FullName} was updated successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: /Employees/ToggleActive/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleActive(int id)
+        {
+            var toggled = await _employeeService.ToggleActiveStatusAsync(id);
+            if (!toggled)
+            {
+                return NotFound();
+            }
+
+            TempData["SuccessMessage"] = "Employee status updated successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+    }
+}

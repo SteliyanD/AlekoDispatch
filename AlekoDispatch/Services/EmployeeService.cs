@@ -141,6 +141,9 @@ namespace AlekoDispatch.Services
 
         public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null)
         {
+            int currentYear = DateTime.Today.Year;
+            int currentMonth = DateTime.Today.Month;
+
             var query = _context.EmployeeProfiles
                 .AsNoTracking()
                 .AsQueryable();
@@ -172,6 +175,12 @@ namespace AlekoDispatch.Services
                     HourlyRate = e.HourlyRate,
                     HireDate = e.HireDate.ToString("dd.MM.yyyy"),
                     IsActive = e.IsActive,
+                    MonthlyHoursWorked = e.WorkLogs
+                        .Where(w => w.LogDate.Year == currentYear && w.LogDate.Month == currentMonth)
+                        .Sum(w => (decimal?)w.HoursWorked) ?? 0m,
+                    MonthlyEarnings = (e.WorkLogs
+                        .Where(w => w.LogDate.Year == currentYear && w.LogDate.Month == currentMonth)
+                        .Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate,
                     TotalHoursWorked = e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m,
                     TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
                 })

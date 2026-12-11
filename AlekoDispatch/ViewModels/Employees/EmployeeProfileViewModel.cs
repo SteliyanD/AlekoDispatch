@@ -10,6 +10,10 @@
         public decimal HourlyRate { get; set; }
         public string HireDate { get; set; } = null!;
         public bool IsActive { get; set; }
+
+        public decimal MonthlyHoursWorked { get; set; }
+        public decimal MonthlyEarnings { get; set; }
+
         public decimal TotalHoursWorked { get; set; }
         public decimal TotalEarnings { get; set; }
     }
