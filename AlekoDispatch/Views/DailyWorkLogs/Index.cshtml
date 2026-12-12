@@ -27,9 +27,12 @@
         </p>
     </div>
 
-    <a asp-action="Create" class="btn btn-primary">
-        Log Daily Shift
-    </a>
+    @if (ViewBag.CanLogShift != false)
+    {
+        <a asp-action="Create" class="btn btn-primary">
+            Log Daily Shift
+        </a>
+    }
 </div>
 
 <div class="card mb-4">

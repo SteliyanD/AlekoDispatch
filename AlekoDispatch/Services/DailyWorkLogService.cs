@@ -147,7 +147,7 @@ namespace AlekoDispatch.Services
                 FuelConsumedLiters = model.FuelConsumedLiters,
                 DebrisHauledTons = model.DebrisHauledTons,
                 OperatorName = operatorName,
-                Notes = model.Notes
+                Notes = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim()
             };
 
             await _context.DailyWorkLogs.AddAsync(log);

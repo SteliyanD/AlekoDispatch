@@ -28,6 +28,13 @@ namespace AlekoDispatch.Controllers
             [FromQuery] string? searchTerm,
             [FromQuery] int currentPage = 1)
         {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var profile = !string.IsNullOrEmpty(userId)
+                ? await _employeeService.GetEntityByUserIdAsync(userId)
+                : null;
+
+            ViewBag.CanLogShift = profile == null || profile.IsActive;
+
             var model = await _logService.GetAllAsync(workSiteId, heavyMachineId, searchTerm, currentPage);
             return View(model);
         }
@@ -64,6 +71,12 @@ namespace AlekoDispatch.Controllers
             var profile = !string.IsNullOrEmpty(userId)
                 ? await _employeeService.GetEntityByUserIdAsync(userId)
                 : null;
+
+            if (profile != null && !profile.IsActive)
+            {
+                TempData["ErrorMessage"] = "Your operator profile is currently inactive. Contact an administrator to log new shifts.";
+                return RedirectToAction(nameof(Index));
+            }
 
             var defaultOperator = profile?.FullName ?? User.Identity?.Name;
             var model = await _logService.GetNewLogFormModelAsync(defaultOperator);
