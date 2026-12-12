@@ -30,7 +30,7 @@ namespace AlekoDispatch.Controllers
         [HttpGet]
         [AllowAnonymous]
         [Route("Home/StatusCode/{code:int}")]
-        public IActionResult StatusCode(int code)
+        public new IActionResult StatusCode(int code)
         {
             Response.StatusCode = code;
 

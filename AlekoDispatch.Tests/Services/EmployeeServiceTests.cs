@@ -1,0 +1,326 @@
+using AlekoDispatch.Data;
+using AlekoDispatch.Data.Enums;
+using AlekoDispatch.Data.Models;
+using AlekoDispatch.Services;
+using AlekoDispatch.ViewModels.Employees;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace AlekoDispatch.Tests.Services
+{
+    [TestFixture]
+    public class EmployeeServiceTests
+    {
+        private ApplicationDbContext _context = null!;
+        private EmployeeService _service = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+
+            _context = new ApplicationDbContext(options);
+            _service = new EmployeeService(_context);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _context.Dispose();
+        }
+
+        [Test]
+        public async Task GetProfileByUserIdAsync_ReturnsProfileWithCalculatedTotals()
+        {
+            var user = new IdentityUser { Id = "user-1", Email = "ivan@aleko.bg", UserName = "ivan@aleko.bg" };
+            var site = new WorkSite { Id = 1, Name = "Site A", Location = "Pleven", Status = WorkSiteStatus.Active };
+            var machine = new HeavyMachine { Id = 1, Model = "CAT 320", InventoryNumber = "INV-01", IsOperational = true };
+
+            var profile = new EmployeeProfile
+            {
+                Id = 1,
+                UserId = user.Id,
+                User = user,
+                FullName = "Ivan Petrov",
+                Position = "Excavator Operator",
+                PhoneNumber = "0888123456",
+                HourlyRate = 20m,
+                HireDate = new DateTime(2025, 5, 1),
+                IsActive = true
+            };
+
+            await _context.Users.AddAsync(user);
+            await _context.WorkSites.AddAsync(site);
+            await _context.HeavyMachines.AddAsync(machine);
+            await _context.EmployeeProfiles.AddAsync(profile);
+
+            await _context.DailyWorkLogs.AddRangeAsync(
+                new DailyWorkLog
+                {
+                    Id = 1,
+                    LogDate = DateTime.Today,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Ivan Petrov",
+                    HoursWorked = 8.0
+                },
+                new DailyWorkLog
+                {
+                    Id = 2,
+                    LogDate = DateTime.Today.AddDays(-1),
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Ivan Petrov",
+                    HoursWorked = 4.5
+                });
+
+            await _context.SaveChangesAsync();
+
+            var result = await _service.GetProfileByUserIdAsync("user-1");
+
+            Assert.That(result, Is.Not.Null);
+            Assert.That(result!.FullName, Is.EqualTo("Ivan Petrov"));
+            Assert.That(result.Email, Is.EqualTo("ivan@aleko.bg"));
+            Assert.That(result.TotalHoursWorked, Is.EqualTo(12.5m));
+            Assert.That(result.TotalEarnings, Is.EqualTo(250.0m));
+        }
+
+        [Test]
+        public async Task GetProfileByUserIdAsync_ReturnsNull_WhenUserDoesNotExist()
+        {
+            var result = await _service.GetProfileByUserIdAsync("missing-user");
+
+            Assert.That(result, Is.Null);
+        }
+
+        [Test]
+        public async Task GetMyHoursAsync_DefaultsToCurrentMonth_AndReturnsAllWhenShowAllTimeIsTrue()
+        {
+            var user = new IdentityUser { Id = "user-1", Email = "ivan@aleko.bg" };
+            var site1 = new WorkSite { Id = 1, Name = "Site A", Location = "Pleven", Status = WorkSiteStatus.Active };
+            var site2 = new WorkSite { Id = 2, Name = "Site B", Location = "Yasen", Status = WorkSiteStatus.Active };
+            var machine = new HeavyMachine { Id = 1, Model = "Volvo EC220", InventoryNumber = "INV-02", IsOperational = true };
+
+            var profile = new EmployeeProfile
+            {
+                Id = 1,
+                UserId = "user-1",
+                User = user,
+                FullName = "Ivan Petrov",
+                Position = "Operator",
+                HourlyRate = 15m,
+                HireDate = new DateTime(2025, 1, 10),
+                IsActive = true
+            };
+
+            var thisMonthDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var previousMonthDate = thisMonthDate.AddMonths(-1);
+
+            await _context.Users.AddAsync(user);
+            await _context.WorkSites.AddRangeAsync(site1, site2);
+            await _context.HeavyMachines.AddAsync(machine);
+            await _context.EmployeeProfiles.AddAsync(profile);
+
+            await _context.DailyWorkLogs.AddRangeAsync(
+                new DailyWorkLog
+                {
+                    Id = 1,
+                    LogDate = thisMonthDate,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Ivan Petrov",
+                    HoursWorked = 8.0
+                },
+                new DailyWorkLog
+                {
+                    Id = 2,
+                    LogDate = previousMonthDate,
+                    WorkSiteId = 2,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Ivan Petrov",
+                    HoursWorked = 10.0
+                });
+
+            await _context.SaveChangesAsync();
+
+            var defaultResult = await _service.GetMyHoursAsync("user-1");
+            var allTimeResult = await _service.GetMyHoursAsync("user-1", showAllTime: true);
+            var siteFilteredResult = await _service.GetMyHoursAsync("user-1", workSiteId: 2, showAllTime: true);
+
+            Assert.That(defaultResult, Is.Not.Null);
+            Assert.That(defaultResult!.WorkLogs.Count(), Is.EqualTo(1));
+            Assert.That(defaultResult.FilteredHoursWorked, Is.EqualTo(8.0m));
+            Assert.That(defaultResult.FilteredEarnings, Is.EqualTo(120.0m));
+
+            Assert.That(allTimeResult!.WorkLogs.Count(), Is.EqualTo(2));
+            Assert.That(allTimeResult.FilteredHoursWorked, Is.EqualTo(18.0m));
+            Assert.That(allTimeResult.FilteredEarnings, Is.EqualTo(270.0m));
+
+            Assert.That(siteFilteredResult!.WorkLogs.Count(), Is.EqualTo(1));
+            Assert.That(siteFilteredResult.FilteredHoursWorked, Is.EqualTo(10.0m));
+        }
+
+        [Test]
+        public async Task GetAllAdminAsync_FiltersByStatusAndSearch_AndComputesMonthlyVsAllTime()
+        {
+            var user1 = new IdentityUser { Id = "u1", Email = "georgi@aleko.bg" };
+            var user2 = new IdentityUser { Id = "u2", Email = "petar@aleko.bg" };
+            var site = new WorkSite { Id = 1, Name = "Site A", Location = "Pleven", Status = WorkSiteStatus.Active };
+            var machine = new HeavyMachine { Id = 1, Model = "CAT 320", InventoryNumber = "INV-01", IsOperational = true };
+
+            var activeEmp = new EmployeeProfile
+            {
+                Id = 1,
+                UserId = "u1",
+                User = user1,
+                FullName = "Georgi Dimitrov",
+                Position = "Bulldozer Operator",
+                HourlyRate = 25m,
+                HireDate = new DateTime(2025, 3, 15),
+                IsActive = true
+            };
+
+            var inactiveEmp = new EmployeeProfile
+            {
+                Id = 2,
+                UserId = "u2",
+                User = user2,
+                FullName = "Petar Stoyanov",
+                Position = "Driver",
+                HourlyRate = 18m,
+                HireDate = new DateTime(2024, 10, 1),
+                IsActive = false
+            };
+
+            var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var lastMonth = thisMonth.AddMonths(-1);
+
+            await _context.Users.AddRangeAsync(user1, user2);
+            await _context.WorkSites.AddAsync(site);
+            await _context.HeavyMachines.AddAsync(machine);
+            await _context.EmployeeProfiles.AddRangeAsync(activeEmp, inactiveEmp);
+
+            await _context.DailyWorkLogs.AddRangeAsync(
+                new DailyWorkLog
+                {
+                    Id = 1,
+                    LogDate = thisMonth,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Georgi Dimitrov",
+                    HoursWorked = 6.0
+                },
+                new DailyWorkLog
+                {
+                    Id = 2,
+                    LogDate = lastMonth,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 1,
+                    OperatorName = "Georgi Dimitrov",
+                    HoursWorked = 4.0
+                });
+
+            await _context.SaveChangesAsync();
+
+            var activeOnly = await _service.GetAllAdminAsync(searchTerm: "bulldozer", isActive: true);
+            var georgi = activeOnly.Employees.Single();
+
+            Assert.That(activeOnly.Employees.Count(), Is.EqualTo(1));
+            Assert.That(georgi.FullName, Is.EqualTo("Georgi Dimitrov"));
+            Assert.That(georgi.MonthlyHoursWorked, Is.EqualTo(6.0m));
+            Assert.That(georgi.MonthlyEarnings, Is.EqualTo(150.0m));
+            Assert.That(georgi.TotalHoursWorked, Is.EqualTo(10.0m));
+            Assert.That(georgi.TotalEarnings, Is.EqualTo(250.0m));
+        }
+
+        [Test]
+        public async Task UpdateAsync_UpdatesFieldsAndTrimsStrings_AndReturnsFalseIfMissing()
+        {
+            var user = new IdentityUser { Id = "u1", Email = "test@aleko.bg" };
+            var employee = new EmployeeProfile
+            {
+                Id = 1,
+                UserId = "u1",
+                User = user,
+                FullName = "Old Name",
+                Position = "Old Position",
+                PhoneNumber = "0888000000",
+                HourlyRate = 15m,
+                HireDate = new DateTime(2025, 1, 1),
+                IsActive = true
+            };
+
+            await _context.Users.AddAsync(user);
+            await _context.EmployeeProfiles.AddAsync(employee);
+            await _context.SaveChangesAsync();
+
+            var editModel = new EmployeeEditFormModel
+            {
+                Id = 1,
+                Email = "test@aleko.bg",
+                FullName = "  New Name  ",
+                Position = "  Senior Operator  ",
+                PhoneNumber = "   ",
+                HourlyRate = 28.5m,
+                HireDate = new DateTime(2026, 2, 1),
+                IsActive = false
+            };
+
+            var updated = await _service.UpdateAsync(editModel);
+            var missingUpdated = await _service.UpdateAsync(new EmployeeEditFormModel { Id = 999, FullName = "X", Position = "Y" });
+
+            var saved = await _context.EmployeeProfiles.FindAsync(1);
+
+            Assert.That(updated, Is.True);
+            Assert.That(missingUpdated, Is.False);
+            Assert.That(saved!.FullName, Is.EqualTo("New Name"));
+            Assert.That(saved.Position, Is.EqualTo("Senior Operator"));
+            Assert.That(saved.PhoneNumber, Is.Null);
+            Assert.That(saved.HourlyRate, Is.EqualTo(28.5m));
+            Assert.That(saved.IsActive, Is.False);
+        }
+
+        [Test]
+        public async Task ToggleActiveStatusAsync_FlipsStatus_AndReturnsFalseWhenNotFound()
+        {
+            var user = new IdentityUser { Id = "u1", Email = "test@aleko.bg" };
+            var employee = new EmployeeProfile
+            {
+                Id = 1,
+                UserId = "u1",
+                User = user,
+                FullName = "Nikolay Kolev",
+                Position = "Operator",
+                HourlyRate = 20m,
+                HireDate = DateTime.Today,
+                IsActive = true
+            };
+
+            await _context.Users.AddAsync(user);
+            await _context.EmployeeProfiles.AddAsync(employee);
+            await _context.SaveChangesAsync();
+
+            var firstToggle = await _service.ToggleActiveStatusAsync(1);
+            var afterFirst = (await _context.EmployeeProfiles.FindAsync(1))!.IsActive;
+
+            var secondToggle = await _service.ToggleActiveStatusAsync(1);
+            var afterSecond = (await _context.EmployeeProfiles.FindAsync(1))!.IsActive;
+
+            var missingToggle = await _service.ToggleActiveStatusAsync(404);
+
+            Assert.That(firstToggle, Is.True);
+            Assert.That(afterFirst, Is.False);
+            Assert.That(secondToggle, Is.True);
+            Assert.That(afterSecond, Is.True);
+            Assert.That(missingToggle, Is.False);
+        }
+    }
+}
