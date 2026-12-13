@@ -1,0 +1,79 @@
+﻿@using AlekoDispatch.ViewModels.Maintenance
+@model MaintenanceRecordFormModel
+
+@{
+    ViewData["Title"] = "Log Maintenance Record";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">Log Service / Maintenance</h4>
+                @if (!string.IsNullOrEmpty(Model.MachineDisplayName))
+                {
+                    <small class="text-muted">Machine: @Model.MachineDisplayName</small>
+                }
+            </div>
+
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    <input type="hidden" asp-for="HeavyMachineId" />
+                    <input type="hidden" asp-for="MachineDisplayName" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="MaintenanceDate" class="form-label"></label>
+                            <input asp-for="MaintenanceDate" class="form-control" type="date" />
+                            <span asp-validation-for="MaintenanceDate" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="EngineHoursAtService" class="form-label"></label>
+                            <input asp-for="EngineHoursAtService" class="form-control" step="0.1" />
+                            <span asp-validation-for="EngineHoursAtService" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Cost" class="form-label"></label>
+                            <input asp-for="Cost" class="form-control" step="0.01" />
+                            <span asp-validation-for="Cost" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="PerformedBy" class="form-label"></label>
+                            <input asp-for="PerformedBy" class="form-control" placeholder="e.g. Aleko Service Workshop" />
+                            <span asp-validation-for="PerformedBy" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label"></label>
+                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe inspection, parts replaced, or repairs..."></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a asp-controller="HeavyMachines"
+                           asp-action="Details"
+                           asp-route-id="@Model.HeavyMachineId"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="btn btn-primary">
+                            Save Maintenance Record
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -41,6 +41,7 @@ namespace AlekoDispatch
             builder.Services.AddScoped<IDailyWorkLogService, DailyWorkLogService>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+            builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 
             var app = builder.Build();
 

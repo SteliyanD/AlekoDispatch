@@ -96,6 +96,19 @@ namespace AlekoDispatch.Services
                             FuelConsumedLiters = l.FuelConsumedLiters,
                             SiteName = l.WorkSite.Name
                         })
+                        .ToList(),
+                    MaintenanceHistory = m.MaintenanceRecords
+                        .OrderByDescending(mr => mr.MaintenanceDate)
+                        .ThenByDescending(mr => mr.Id)
+                        .Select(mr => new HeavyMachineMaintenanceSummaryViewModel
+                        {
+                            Id = mr.Id,
+                            Date = mr.MaintenanceDate.ToString("dd.MM.yyyy"),
+                            Description = mr.Description,
+                            Cost = mr.Cost,
+                            EngineHoursAtService = mr.EngineHoursAtService,
+                            PerformedBy = mr.PerformedBy
+                        })
                         .ToList()
                 })
                 .FirstOrDefaultAsync();
