@@ -47,5 +47,15 @@
 
         public const double EmployeeHourlyRateMinValue = 0.0;
         public const double EmployeeHourlyRateMaxValue = 500.0;
+
+        // MaintenanceRecord
+        public const int MaintenanceDescriptionMinLength = 5;
+        public const int MaintenanceDescriptionMaxLength = 300;
+
+        public const int MaintenancePerformedByMinLength = 2;
+        public const int MaintenancePerformedByMaxLength = 80;
+
+        public const double MaintenanceCostMinValue = 0.0;
+        public const double MaintenanceCostMaxValue = 1000000.0;
     }
 }

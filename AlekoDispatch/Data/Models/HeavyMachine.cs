@@ -32,5 +32,7 @@ namespace AlekoDispatch.Data.Models
         public virtual WorkSite? CurrentWorkSite { get; set; }
 
         public virtual ICollection<DailyWorkLog> DailyWorkLogs { get; set; } = new HashSet<DailyWorkLog>();
+
+        public virtual ICollection<MaintenanceRecord> MaintenanceRecords { get; set; } = new HashSet<MaintenanceRecord>();
     }
 }

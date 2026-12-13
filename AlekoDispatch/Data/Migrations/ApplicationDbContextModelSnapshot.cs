@@ -17,7 +17,7 @@ namespace AlekoDispatch.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -149,6 +149,43 @@ namespace AlekoDispatch.Data.Migrations
                     b.HasIndex("CurrentWorkSiteId");
 
                     b.ToTable("HeavyMachines");
+                });
+
+            modelBuilder.Entity("AlekoDispatch.Data.Models.MaintenanceRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Cost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<double>("EngineHoursAtService")
+                        .HasColumnType("float");
+
+                    b.Property<int>("HeavyMachineId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("MaintenanceDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PerformedBy")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HeavyMachineId");
+
+                    b.ToTable("MaintenanceRecords");
                 });
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.WorkSite", b =>
@@ -439,6 +476,17 @@ namespace AlekoDispatch.Data.Migrations
                     b.Navigation("CurrentWorkSite");
                 });
 
+            modelBuilder.Entity("AlekoDispatch.Data.Models.MaintenanceRecord", b =>
+                {
+                    b.HasOne("AlekoDispatch.Data.Models.HeavyMachine", "HeavyMachine")
+                        .WithMany("MaintenanceRecords")
+                        .HasForeignKey("HeavyMachineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("HeavyMachine");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -498,6 +546,8 @@ namespace AlekoDispatch.Data.Migrations
             modelBuilder.Entity("AlekoDispatch.Data.Models.HeavyMachine", b =>
                 {
                     b.Navigation("DailyWorkLogs");
+
+                    b.Navigation("MaintenanceRecords");
                 });
 
             modelBuilder.Entity("AlekoDispatch.Data.Models.WorkSite", b =>

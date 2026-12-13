@@ -305,6 +305,50 @@ namespace AlekoDispatch.Data
                     await context.SaveChangesAsync();
                 }
             }
+
+            // MaintenanceRecords seeding
+            if (!await context.MaintenanceRecords.AnyAsync())
+            {
+                var catExcavator = await context.HeavyMachines
+                    .FirstOrDefaultAsync(m => m.InventoryNumber == "EH-104");
+
+                var volvoExcavator = await context.HeavyMachines
+                    .FirstOrDefaultAsync(m => m.InventoryNumber == "EH-109");
+
+                var maintenanceRecords = new List<MaintenanceRecord>();
+
+                if (catExcavator != null)
+                {
+                    maintenanceRecords.Add(new MaintenanceRecord
+                    {
+                        HeavyMachineId = catExcavator.Id,
+                        MaintenanceDate = new DateTime(2026, 10, 28),
+                        Description = "500-hour scheduled engine oil, hydraulic filter, and fuel separator replacement.",
+                        Cost = 680.00m,
+                        EngineHoursAtService = 3420.0,
+                        PerformedBy = "Aleko Service Workshop"
+                    });
+                }
+
+                if (volvoExcavator != null)
+                {
+                    maintenanceRecords.Add(new MaintenanceRecord
+                    {
+                        HeavyMachineId = volvoExcavator.Id,
+                        MaintenanceDate = new DateTime(2026, 11, 14),
+                        Description = "Main boom hydraulic cylinder seal overhaul and pressure diagnostics.",
+                        Cost = 1450.00m,
+                        EngineHoursAtService = 7410.0,
+                        PerformedBy = "HydroTech Pleven Ltd."
+                    });
+                }
+
+                if (maintenanceRecords.Any())
+                {
+                    await context.MaintenanceRecords.AddRangeAsync(maintenanceRecords);
+                    await context.SaveChangesAsync();
+                }
+            }
         }
 
         private static void EnsureIdentitySuccess(
