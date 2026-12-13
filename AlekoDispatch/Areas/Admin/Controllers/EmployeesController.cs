@@ -3,8 +3,9 @@ using AlekoDispatch.ViewModels.Employees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AlekoDispatch.Controllers
+namespace AlekoDispatch.Areas.Admin.Controllers
 {
+    [Area("Admin")]
     [Authorize(Roles = "Administrator")]
     public class EmployeesController : Controller
     {
@@ -15,7 +16,7 @@ namespace AlekoDispatch.Controllers
             _employeeService = employeeService;
         }
 
-        // GET: /Employees
+        // GET: /Admin/Employees
         [HttpGet]
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
@@ -25,7 +26,7 @@ namespace AlekoDispatch.Controllers
             return View(model);
         }
 
-        // GET: /Employees/Edit/{id}
+        // GET: /Admin/Employees/Edit/{id}
         [HttpGet]
         public async Task<IActionResult> Edit(int id)
         {
@@ -38,7 +39,7 @@ namespace AlekoDispatch.Controllers
             return View(model);
         }
 
-        // POST: /Employees/Edit/{id}
+        // POST: /Admin/Employees/Edit/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, EmployeeEditFormModel model)
@@ -63,7 +64,7 @@ namespace AlekoDispatch.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-        // POST: /Employees/ToggleActive/{id}
+        // POST: /Admin/Employees/ToggleActive/{id}
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ToggleActive(int id)
