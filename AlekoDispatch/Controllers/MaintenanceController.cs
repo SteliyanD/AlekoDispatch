@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace AlekoDispatch.Controllers
 {
-    [Authorize(Roles = "Administrator")]
+    [Authorize]
     public class MaintenanceController : Controller
     {
         private readonly IMaintenanceService _maintenanceService;
@@ -15,8 +15,24 @@ namespace AlekoDispatch.Controllers
             _maintenanceService = maintenanceService;
         }
 
+        // GET: /Maintenance
+        [HttpGet]
+        public async Task<IActionResult> Index(
+            [FromQuery] int? heavyMachineId,
+            [FromQuery] string? searchTerm,
+            [FromQuery] int currentPage = 1)
+        {
+            var model = await _maintenanceService.GetAllAsync(
+                heavyMachineId,
+                searchTerm,
+                currentPage);
+
+            return View(model);
+        }
+
         // GET: /Maintenance/Create?machineId=1
         [HttpGet]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Create(int machineId)
         {
             var model = await _maintenanceService.GetCreateFormAsync(machineId);
@@ -31,6 +47,7 @@ namespace AlekoDispatch.Controllers
         // POST: /Maintenance/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Create(MaintenanceRecordFormModel model)
         {
             if (!ModelState.IsValid)
@@ -51,6 +68,7 @@ namespace AlekoDispatch.Controllers
         // POST: /Maintenance/Delete/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Administrator")]
         public async Task<IActionResult> Delete(int id)
         {
             var machineId = await _maintenanceService.DeleteAsync(id);

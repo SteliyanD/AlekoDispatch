@@ -1,6 +1,7 @@
 ﻿using AlekoDispatch.Data;
 using AlekoDispatch.Data.Models;
 using AlekoDispatch.ViewModels.Maintenance;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlekoDispatch.Services
@@ -12,6 +13,97 @@ namespace AlekoDispatch.Services
         public MaintenanceService(ApplicationDbContext context)
         {
             _context = context;
+        }
+
+        public async Task<MaintenanceQueryViewModel> GetAllAsync(
+            int? heavyMachineId,
+            string? searchTerm,
+            int currentPage = 1,
+            int pageSize = 10)
+        {
+            if (currentPage < 1)
+            {
+                currentPage = 1;
+            }
+
+            if (pageSize < 1)
+            {
+                pageSize = 10;
+            }
+
+            var query = _context.MaintenanceRecords
+                .AsNoTracking()
+                .AsQueryable();
+
+            if (heavyMachineId.HasValue)
+            {
+                query = query.Where(r => r.HeavyMachineId == heavyMachineId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                string term = searchTerm.Trim().ToLower();
+                query = query.Where(r =>
+                    r.Description.ToLower().Contains(term) ||
+                    r.PerformedBy.ToLower().Contains(term) ||
+                    r.HeavyMachine.Model.ToLower().Contains(term) ||
+                    r.HeavyMachine.InventoryNumber.ToLower().Contains(term));
+            }
+
+            int totalRecords = await query.CountAsync();
+            decimal totalCost = totalRecords > 0
+                ? await query.SumAsync(r => r.Cost)
+                : 0m;
+
+            int totalPages = totalRecords == 0
+                ? 1
+                : (int)Math.Ceiling((double)totalRecords / pageSize);
+
+            if (currentPage > totalPages)
+            {
+                currentPage = totalPages;
+            }
+
+            var records = await query
+                .OrderByDescending(r => r.MaintenanceDate)
+                .ThenByDescending(r => r.Id)
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
+                .Select(r => new MaintenanceRecordListViewModel
+                {
+                    Id = r.Id,
+                    HeavyMachineId = r.HeavyMachineId,
+                    MachineName = r.HeavyMachine.Model,
+                    MachineInventoryNumber = r.HeavyMachine.InventoryNumber,
+                    MaintenanceDate = r.MaintenanceDate.ToString("dd.MM.yyyy"),
+                    Description = r.Description,
+                    Cost = r.Cost,
+                    EngineHoursAtService = r.EngineHoursAtService,
+                    PerformedBy = r.PerformedBy
+                })
+                .ToListAsync();
+
+            var machines = await _context.HeavyMachines
+                .AsNoTracking()
+                .OrderBy(m => m.Model)
+                .Select(m => new SelectListItem
+                {
+                    Value = m.Id.ToString(),
+                    Text = $"{m.Model} ({m.InventoryNumber})"
+                })
+                .ToListAsync();
+
+            return new MaintenanceQueryViewModel
+            {
+                HeavyMachineId = heavyMachineId,
+                SearchTerm = searchTerm,
+                CurrentPage = currentPage,
+                PageSize = pageSize,
+                TotalRecords = totalRecords,
+                TotalCost = totalCost,
+                Machines = machines,
+                Records = records
+            };
         }
 
         public async Task<MaintenanceRecordFormModel?> GetCreateFormAsync(int machineId)
