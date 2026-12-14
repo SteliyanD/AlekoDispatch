@@ -158,6 +158,104 @@ namespace AlekoDispatch.Tests.Services
         }
 
         [Test]
+        public async Task GetAllAsync_FiltersBySiteMachineSearchTerm_AndPaginates()
+        {
+            var site1 = new WorkSite { Id = 1, Name = "West Demolition", Location = "Pleven", Status = WorkSiteStatus.Active };
+            var site2 = new WorkSite { Id = 2, Name = "East Excavation", Location = "Yasen", Status = WorkSiteStatus.Active };
+            var cat = new HeavyMachine { Id = 1, Model = "CAT 320 GC", InventoryNumber = "EH-104", IsOperational = true };
+            var jcb = new HeavyMachine { Id = 2, Model = "JCB 4CX", InventoryNumber = "EH-201", IsOperational = true };
+
+            await _context.WorkSites.AddRangeAsync(site1, site2);
+            await _context.HeavyMachines.AddRangeAsync(cat, jcb);
+
+            await _context.DailyWorkLogs.AddRangeAsync(
+                new DailyWorkLog
+                {
+                    Id = 1,
+                    LogDate = new DateTime(2026, 11, 10),
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    OperatorName = "Georgi Petrov",
+                    HoursWorked = 8.0,
+                    Notes = "Foundation digging"
+                },
+                new DailyWorkLog
+                {
+                    Id = 2,
+                    LogDate = new DateTime(2026, 11, 11),
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    OperatorName = "Georgi Petrov",
+                    HoursWorked = 7.5,
+                    Notes = "Foundation trenching"
+                },
+                new DailyWorkLog
+                {
+                    Id = 3,
+                    LogDate = new DateTime(2026, 11, 12),
+                    WorkSiteId = 2,
+                    HeavyMachineId = 2,
+                    OperatorName = "Ivan Dimitrov",
+                    HoursWorked = 6.0,
+                    Notes = "Site grading"
+                });
+
+            await _context.SaveChangesAsync();
+
+            var filteredPage1 = await _service.GetAllAsync(
+                workSiteId: 1,
+                heavyMachineId: 1,
+                searchTerm: "foundation",
+                currentPage: 1,
+                pageSize: 1);
+
+            var filteredPage2 = await _service.GetAllAsync(
+                workSiteId: 1,
+                heavyMachineId: 1,
+                searchTerm: "foundation",
+                currentPage: 2,
+                pageSize: 1);
+
+            Assert.That(filteredPage1.TotalLogs, Is.EqualTo(2));
+            Assert.That(filteredPage1.TotalPages, Is.EqualTo(2));
+            Assert.That(filteredPage1.CurrentPage, Is.EqualTo(1));
+            Assert.That(filteredPage1.Logs.Count(), Is.EqualTo(1));
+            Assert.That(filteredPage1.Logs.First().Notes, Is.EqualTo("Foundation trenching"));
+
+            Assert.That(filteredPage2.CurrentPage, Is.EqualTo(2));
+            Assert.That(filteredPage2.Logs.First().Notes, Is.EqualTo("Foundation digging"));
+        }
+
+        [Test]
+        public async Task SelectListHelpers_ReturnOnlyActiveSitesAndOperationalMachines()
+        {
+            await _context.WorkSites.AddRangeAsync(
+                new WorkSite { Id = 1, Name = "Active Site", Location = "Pleven", Status = WorkSiteStatus.Active },
+                new WorkSite { Id = 2, Name = "Planned Site", Location = "Pleven", Status = WorkSiteStatus.Planned },
+                new WorkSite { Id = 3, Name = "Completed Site", Location = "Pleven", Status = WorkSiteStatus.Completed });
+
+            await _context.HeavyMachines.AddRangeAsync(
+                new HeavyMachine { Id = 1, Model = "Working CAT", InventoryNumber = "EH-01", IsOperational = true },
+                new HeavyMachine { Id = 2, Model = "Broken Volvo", InventoryNumber = "EH-02", IsOperational = false });
+
+            await _context.SaveChangesAsync();
+
+            var activeSites = (await _service.GetActiveWorkSitesSelectListAsync()).ToList();
+            var operationalMachines = (await _service.GetOperationalMachinesSelectListAsync()).ToList();
+            var allSites = (await _service.GetWorkSitesSelectListAsync()).ToList();
+            var allMachines = (await _service.GetAllMachinesSelectListAsync()).ToList();
+            var newForm = _service.GetNewLogFormModelAsync();
+
+            Assert.That(activeSites.Count, Is.EqualTo(1));
+            Assert.That(activeSites[0].Text, Is.EqualTo("Active Site (Pleven)"));
+            Assert.That(operationalMachines.Count, Is.EqualTo(1));
+            Assert.That(operationalMachines[0].Text, Does.Contain("Working CAT"));
+            Assert.That(allSites.Count, Is.EqualTo(3));
+            Assert.That(allMachines.Count, Is.EqualTo(2));
+            Assert.That(newForm, Is.Not.Null);
+        }
+
+        [Test]
         public async Task DeleteAsync_RemovesLogAndSubtractsEngineHours_AndThrowsIfHoursWouldGoNegative()
         {
             var site = new WorkSite { Id = 1, Name = "Site A", Location = "Pleven", Status = WorkSiteStatus.Active };
