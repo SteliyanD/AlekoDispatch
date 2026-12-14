@@ -26,6 +26,19 @@ namespace AlekoDispatch.Areas.Admin.Controllers
             return View(model);
         }
 
+        // GET: /Admin/Employees/Details/{id}
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
+        {
+            var model = await _employeeService.GetDetailsAdminAsync(id);
+            if (model == null)
+            {
+                return NotFound();
+            }
+
+            return View(model);
+        }
+
         // GET: /Admin/Employees/Edit/{id}
         [HttpGet]
         public async Task<IActionResult> Edit(int id)

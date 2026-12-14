@@ -118,7 +118,11 @@ else
                 {
                     <tr>
                         <td>
-                            <div class="fw-semibold">@employee.FullName</div>
+                            <a asp-action="Details"
+                               asp-route-id="@employee.Id"
+                               class="fw-semibold text-decoration-none">
+                                @employee.FullName
+                            </a>
                             <div class="small text-muted">@employee.Email</div>
                         </td>
 
@@ -159,6 +163,12 @@ else
 
                         <td class="text-end">
                             <div class="d-inline-flex gap-1">
+                                <a asp-action="Details"
+                                   asp-route-id="@employee.Id"
+                                   class="btn btn-sm btn-outline-secondary">
+                                    Details
+                                </a>
+
                                 <a asp-action="Edit"
                                    asp-route-id="@employee.Id"
                                    class="btn btn-sm btn-outline-primary">

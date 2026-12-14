@@ -1,0 +1,165 @@
+﻿@using AlekoDispatch.ViewModels.Employees
+
+@model EmployeeDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Employee Details - {Model.Profile.FullName}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1>@Model.Profile.FullName</h1>
+
+        @if (Model.Profile.IsActive)
+        {
+            <span class="badge bg-success">Active</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">Inactive</span>
+        }
+
+        <p class="text-muted mt-2 mb-0">
+            @Model.Profile.Position | @Model.Profile.Email
+        </p>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            Back to Employees
+        </a>
+
+        <a asp-action="Edit"
+           asp-route-id="@Model.Profile.Id"
+           class="btn btn-primary">
+            Edit Profile
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="mb-0">Operator Profile &amp; Payroll</h5>
+            </div>
+
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-6">Position</dt>
+                    <dd class="col-sm-6">@Model.Profile.Position</dd>
+
+                    <dt class="col-sm-6">Email</dt>
+                    <dd class="col-sm-6">@Model.Profile.Email</dd>
+
+                    <dt class="col-sm-6">Phone</dt>
+                    <dd class="col-sm-6">
+                        @(string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber)
+                            ? "—"
+                            : Model.Profile.PhoneNumber)
+                    </dd>
+
+                    <dt class="col-sm-6">Hire Date</dt>
+                    <dd class="col-sm-6">@Model.Profile.HireDate</dd>
+
+                    <dt class="col-sm-6">Hourly Rate</dt>
+                    <dd class="col-sm-6">@Model.Profile.HourlyRate.ToString("N2") BGN/h</dd>
+
+                    <dt class="col-sm-6">Total Shifts</dt>
+                    <dd class="col-sm-6">@Model.TotalShiftsCount</dd>
+
+                    <dt class="col-sm-6">Hours (This Month)</dt>
+                    <dd class="col-sm-6">@Model.MonthlyHoursWorked.ToString("N1") hrs</dd>
+
+                    <dt class="col-sm-6">Earnings (This Month)</dt>
+                    <dd class="col-sm-6 fw-semibold">@Model.MonthlyEarnings.ToString("N2") BGN</dd>
+
+                    <dt class="col-sm-6">All-Time Hours</dt>
+                    <dd class="col-sm-6">@Model.Profile.TotalHoursWorked.ToString("N1") hrs</dd>
+
+                    <dt class="col-sm-6">All-Time Earnings</dt>
+                    <dd class="col-sm-6 fw-semibold">@Model.Profile.TotalEarnings.ToString("N2") BGN</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Logged Shifts</h5>
+                <span class="text-muted small">@Model.TotalShiftsCount total shifts</span>
+            </div>
+
+            <div class="card-body p-0">
+                @if (!Model.WorkLogs.Any())
+                {
+                    <p class="text-muted text-center my-4">
+                        No daily work logs have been recorded for this employee yet.
+                    </p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Work Site</th>
+                                    <th>Machine</th>
+                                    <th class="text-end">Hours</th>
+                                    <th class="text-end">Fuel</th>
+                                    <th class="text-end">Debris</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @foreach (var log in Model.WorkLogs)
+                                {
+                                    <tr>
+                                        <td>@log.LogDate</td>
+
+                                        <td>
+                                            <a asp-area=""
+                                               asp-controller="WorkSites"
+                                               asp-action="Details"
+                                               asp-route-id="@log.WorkSiteId">
+                                                @log.WorkSiteName
+                                            </a>
+                                        </td>
+
+                                        <td>
+                                            <a asp-area=""
+                                               asp-controller="HeavyMachines"
+                                               asp-action="Details"
+                                               asp-route-id="@log.HeavyMachineId">
+                                                @log.MachineName
+                                            </a>
+
+                                            <div class="small text-muted">
+                                                @log.MachineInventoryNumber
+                                            </div>
+                                        </td>
+
+                                        <td class="text-end">@log.HoursWorked.ToString("N1") hrs</td>
+
+                                        <td class="text-end">@log.FuelConsumedLiters.ToString("N1") L</td>
+
+                                        <td class="text-end">@log.DebrisHauledTons.ToString("N1") t</td>
+
+                                        <td>
+                                            @(string.IsNullOrWhiteSpace(log.Notes)
+                                                ? "—"
+                                                : log.Notes)
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

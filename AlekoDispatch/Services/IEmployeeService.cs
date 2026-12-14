@@ -18,6 +18,7 @@ namespace AlekoDispatch.Services
 
         // Admin operations
         Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null);
+        Task<EmployeeDetailsViewModel?> GetDetailsAdminAsync(int id);
         Task<EmployeeEditFormModel?> GetForEditAsync(int id);
         Task<bool> UpdateAsync(EmployeeEditFormModel model);
         Task<bool> ToggleActiveStatusAsync(int id);

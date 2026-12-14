@@ -322,5 +322,69 @@ namespace AlekoDispatch.Tests.Services
             Assert.That(afterSecond, Is.True);
             Assert.That(missingToggle, Is.False);
         }
+
+        [Test]
+        public async Task GetDetailsAdminAsync_ReturnsProfileTotalsAndWorkLogs_AndNullWhenMissing()
+        {
+            var user = new IdentityUser { Id = "emp-details-1", Email = "details@aleko.bg" };
+            var employee = new EmployeeProfile
+            {
+                Id = 50,
+                UserId = "emp-details-1",
+                User = user,
+                FullName = "Nikolay Stoyanov",
+                Position = "Bulldozer Operator",
+                HourlyRate = 25m,
+                HireDate = new DateTime(2025, 3, 15),
+                IsActive = true
+            };
+            var site = new WorkSite { Id = 1, Name = "Main Quarry", Location = "Pleven", Status = WorkSiteStatus.Active };
+            var machine = new HeavyMachine { Id = 1, Model = "Komatsu D65", InventoryNumber = "BD-01", IsOperational = true };
+
+            var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var twoMonthsAgo = thisMonth.AddMonths(-2);
+
+            await _context.Users.AddAsync(user);
+            await _context.EmployeeProfiles.AddAsync(employee);
+            await _context.WorkSites.AddAsync(site);
+            await _context.HeavyMachines.AddAsync(machine);
+            await _context.DailyWorkLogs.AddRangeAsync(
+                new DailyWorkLog
+                {
+                    Id = 1,
+                    LogDate = thisMonth,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 50,
+                    OperatorName = "Nikolay Stoyanov",
+                    HoursWorked = 8.0,
+                    FuelConsumedLiters = 90.0
+                },
+                new DailyWorkLog
+                {
+                    Id = 2,
+                    LogDate = twoMonthsAgo,
+                    WorkSiteId = 1,
+                    HeavyMachineId = 1,
+                    EmployeeProfileId = 50,
+                    OperatorName = "Nikolay Stoyanov",
+                    HoursWorked = 4.0,
+                    FuelConsumedLiters = 45.0
+                });
+
+            await _context.SaveChangesAsync();
+
+            var details = await _service.GetDetailsAdminAsync(50);
+            var missing = await _service.GetDetailsAdminAsync(9999);
+
+            Assert.That(missing, Is.Null);
+            Assert.That(details, Is.Not.Null);
+            Assert.That(details!.TotalShiftsCount, Is.EqualTo(2));
+            Assert.That(details.MonthlyHoursWorked, Is.EqualTo(8.0m));
+            Assert.That(details.MonthlyEarnings, Is.EqualTo(200.0m));
+            Assert.That(details.Profile.TotalHoursWorked, Is.EqualTo(12.0m));
+            Assert.That(details.Profile.TotalEarnings, Is.EqualTo(300.0m));
+            Assert.That(details.WorkLogs.Count, Is.EqualTo(2));
+        }
     }
 }

@@ -194,6 +194,59 @@ namespace AlekoDispatch.Services
             };
         }
 
+        public async Task<EmployeeDetailsViewModel?> GetDetailsAdminAsync(int id)
+        {
+            int currentYear = DateTime.Today.Year;
+            int currentMonth = DateTime.Today.Month;
+
+            return await _context.EmployeeProfiles
+                .AsNoTracking()
+                .Where(e => e.Id == id)
+                .Select(e => new EmployeeDetailsViewModel
+                {
+                    Profile = new EmployeeProfileViewModel
+                    {
+                        Id = e.Id,
+                        FullName = e.FullName,
+                        Position = e.Position,
+                        PhoneNumber = e.PhoneNumber,
+                        Email = e.User.Email ?? string.Empty,
+                        HourlyRate = e.HourlyRate,
+                        HireDate = e.HireDate.ToString("dd.MM.yyyy"),
+                        IsActive = e.IsActive,
+                        TotalHoursWorked = e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m,
+                        TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
+                    },
+                    TotalShiftsCount = e.WorkLogs.Count,
+                    MonthlyHoursWorked = e.WorkLogs
+                        .Where(w => w.LogDate.Year == currentYear && w.LogDate.Month == currentMonth)
+                        .Sum(w => (decimal?)w.HoursWorked) ?? 0m,
+                    MonthlyEarnings = (e.WorkLogs
+                        .Where(w => w.LogDate.Year == currentYear && w.LogDate.Month == currentMonth)
+                        .Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate,
+                    WorkLogs = e.WorkLogs
+                        .OrderByDescending(l => l.LogDate)
+                        .ThenByDescending(l => l.Id)
+                        .Select(l => new DailyWorkLogIndexViewModel
+                        {
+                            Id = l.Id,
+                            LogDate = l.LogDate.ToString("dd.MM.yyyy"),
+                            WorkSiteId = l.WorkSiteId,
+                            WorkSiteName = l.WorkSite.Name,
+                            HeavyMachineId = l.HeavyMachineId,
+                            MachineName = l.HeavyMachine.Model,
+                            MachineInventoryNumber = l.HeavyMachine.InventoryNumber,
+                            OperatorName = l.OperatorName,
+                            HoursWorked = l.HoursWorked,
+                            FuelConsumedLiters = l.FuelConsumedLiters,
+                            DebrisHauledTons = l.DebrisHauledTons,
+                            Notes = l.Notes
+                        })
+                        .ToList()
+                })
+                .FirstOrDefaultAsync();
+        }
+
         public async Task<EmployeeEditFormModel?> GetForEditAsync(int id)
         {
             return await _context.EmployeeProfiles
