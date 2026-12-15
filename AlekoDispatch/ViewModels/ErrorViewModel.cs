@@ -1,4 +1,4 @@
-namespace AlekoDispatch.Data.Models
+namespace AlekoDispatch.ViewModels
 {
     public class ErrorViewModel
     {
