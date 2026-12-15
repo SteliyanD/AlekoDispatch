@@ -386,5 +386,47 @@ namespace AlekoDispatch.Tests.Services
             Assert.That(details.Profile.TotalEarnings, Is.EqualTo(300.0m));
             Assert.That(details.WorkLogs.Count, Is.EqualTo(2));
         }
+
+        [Test]
+        public async Task ToggleActiveStatusAsync_DeactivatingAndReactivating_SynchronizesUserLockoutAndSecurityStamp()
+        {
+            var user = new IdentityUser
+            {
+                Id = "lockout-user-1",
+                UserName = "worker@aleko.bg",
+                Email = "worker@aleko.bg",
+                SecurityStamp = "initial-stamp"
+            };
+            await _context.Users.AddAsync(user);
+
+            var profile = new EmployeeProfile
+            {
+                UserId = user.Id,
+                FullName = "Georgi Petrov",
+                Position = "Operator",
+                HourlyRate = 22.00m,
+                HireDate = DateTime.Today,
+                IsActive = true
+            };
+            await _context.EmployeeProfiles.AddAsync(profile);
+            await _context.SaveChangesAsync();
+
+            var deactivatedResult = await _service.ToggleActiveStatusAsync(profile.Id);
+
+            Assert.That(deactivatedResult, Is.True);
+            Assert.That(profile.IsActive, Is.False);
+            Assert.That(user.LockoutEnabled, Is.True);
+            Assert.That(user.LockoutEnd, Is.EqualTo(DateTimeOffset.MaxValue));
+            Assert.That(user.SecurityStamp, Is.Not.EqualTo("initial-stamp"));
+
+            var deactivatedStamp = user.SecurityStamp;
+
+            var reactivatedResult = await _service.ToggleActiveStatusAsync(profile.Id);
+
+            Assert.That(reactivatedResult, Is.True);
+            Assert.That(profile.IsActive, Is.True);
+            Assert.That(user.LockoutEnd, Is.Null);
+            Assert.That(user.SecurityStamp, Is.Not.EqualTo(deactivatedStamp));
+        }
     }
 }

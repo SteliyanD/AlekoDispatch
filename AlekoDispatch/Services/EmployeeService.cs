@@ -2,6 +2,7 @@
 using AlekoDispatch.Data.Models;
 using AlekoDispatch.ViewModels.DailyWorkLogs;
 using AlekoDispatch.ViewModels.Employees;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
@@ -268,11 +269,16 @@ namespace AlekoDispatch.Services
 
         public async Task<bool> UpdateAsync(EmployeeEditFormModel model)
         {
-            var employee = await _context.EmployeeProfiles.FindAsync(model.Id);
+            var employee = await _context.EmployeeProfiles
+                .Include(e => e.User)
+                .FirstOrDefaultAsync(e => e.Id == model.Id);
+
             if (employee == null)
             {
                 return false;
             }
+
+            bool statusChanged = employee.IsActive != model.IsActive;
 
             employee.FullName = model.FullName.Trim();
             employee.Position = model.Position.Trim();
@@ -283,21 +289,42 @@ namespace AlekoDispatch.Services
             employee.HireDate = model.HireDate;
             employee.IsActive = model.IsActive;
 
+            if (statusChanged && employee.User != null)
+            {
+                SyncUserLockoutState(employee.User, employee.IsActive);
+            }
+
             await _context.SaveChangesAsync();
             return true;
         }
 
         public async Task<bool> ToggleActiveStatusAsync(int id)
         {
-            var employee = await _context.EmployeeProfiles.FindAsync(id);
+            var employee = await _context.EmployeeProfiles
+                .Include(e => e.User)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
             if (employee == null)
             {
                 return false;
             }
 
             employee.IsActive = !employee.IsActive;
+
+            if (employee.User != null)
+            {
+                SyncUserLockoutState(employee.User, employee.IsActive);
+            }
+
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        private static void SyncUserLockoutState(IdentityUser user, bool isActive)
+        {
+            user.LockoutEnabled = true;
+            user.LockoutEnd = isActive ? null : DateTimeOffset.MaxValue;
+            user.SecurityStamp = Guid.NewGuid().ToString();
         }
     }
 }
