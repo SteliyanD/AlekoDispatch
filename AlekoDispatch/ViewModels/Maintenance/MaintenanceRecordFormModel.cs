@@ -1,4 +1,4 @@
-﻿using AlekoDispatch.Common;
+using AlekoDispatch.Common;
 using System.ComponentModel.DataAnnotations;
 
 namespace AlekoDispatch.ViewModels.Maintenance
@@ -22,7 +22,7 @@ namespace AlekoDispatch.ViewModels.Maintenance
         public string Description { get; set; } = null!;
 
         [Range(ValidationConstants.MaintenanceCostMinValue, ValidationConstants.MaintenanceCostMaxValue)]
-        [Display(Name = "Cost (BGN)")]
+        [Display(Name = "Cost (EUR)")]
         public decimal Cost { get; set; }
 
         [Range(ValidationConstants.MachineHoursMinValue, ValidationConstants.MachineHoursMaxValue)]

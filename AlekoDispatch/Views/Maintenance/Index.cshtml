@@ -1,4 +1,4 @@
-﻿@using AlekoDispatch.ViewModels.Maintenance
+@using AlekoDispatch.ViewModels.Maintenance
 
 @model MaintenanceQueryViewModel
 
@@ -28,7 +28,7 @@
 
     <div class="text-end">
         <span class="badge bg-secondary fs-6">
-            Total Spend: @Model.TotalCost.ToString("N2") BGN
+            Total Spend: @Model.TotalCost.ToString("N2") EUR
         </span>
     </div>
 </div>
@@ -140,7 +140,7 @@ else
                         </td>
 
                         <td class="text-end">
-                            @record.Cost.ToString("N2") BGN
+                            @record.Cost.ToString("N2") EUR
                         </td>
 
                         @if (User.IsInRole("Administrator"))

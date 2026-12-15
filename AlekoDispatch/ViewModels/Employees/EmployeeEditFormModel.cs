@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using AlekoDispatch.Common;
 
 namespace AlekoDispatch.ViewModels.Employees
@@ -34,8 +34,8 @@ namespace AlekoDispatch.ViewModels.Employees
         [Range(
             ValidationConstants.EmployeeHourlyRateMinValue,
             ValidationConstants.EmployeeHourlyRateMaxValue,
-            ErrorMessage = "Hourly rate must be between {1} and {2} BGN.")]
-        [Display(Name = "Hourly Rate (BGN)")]
+            ErrorMessage = "Hourly rate must be between {1} and {2} EUR.")]
+        [Display(Name = "Hourly Rate (EUR)")]
         public decimal HourlyRate { get; set; }
 
         [Required]

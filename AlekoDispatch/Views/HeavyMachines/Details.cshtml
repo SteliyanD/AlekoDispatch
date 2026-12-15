@@ -1,4 +1,4 @@
-﻿@using AlekoDispatch.ViewModels.HeavyMachines
+@using AlekoDispatch.ViewModels.HeavyMachines
 
 @model HeavyMachineDetailsViewModel
 
@@ -132,7 +132,7 @@
                                         <td class="text-end">
                                             @(log.FuelConsumedLiters.HasValue
                                                 ? $"{log.FuelConsumedLiters.Value:N1} L"
-                                                : "—")
+                                                : "�")
                                         </td>
                                     </tr>
                                 }
@@ -191,7 +191,7 @@
                                 <td>@record.PerformedBy</td>
                                 <td>@record.Description</td>
                                 <td class="text-end">@record.EngineHoursAtService.ToString("N1") hrs</td>
-                                <td class="text-end">@record.Cost.ToString("N2") BGN</td>
+                                <td class="text-end">@record.Cost.ToString("N2") EUR</td>
                                 @if (User.IsInRole("Administrator"))
                                 {
                                     <td class="text-end">

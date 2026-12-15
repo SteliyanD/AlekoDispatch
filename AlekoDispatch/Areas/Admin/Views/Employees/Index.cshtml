@@ -1,4 +1,4 @@
-﻿@using AlekoDispatch.ViewModels.Employees
+@using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeAdminQueryViewModel
 
@@ -130,14 +130,14 @@ else
 
                         <td>
                             @(string.IsNullOrWhiteSpace(employee.PhoneNumber)
-                                ? "—"
+                                ? "�"
                                 : employee.PhoneNumber)
                         </td>
 
                         <td>@employee.HireDate</td>
 
                         <td class="text-end">
-                            @employee.HourlyRate.ToString("N2") BGN/h
+                            @employee.HourlyRate.ToString("N2") EUR/h
                         </td>
 
                         <td class="text-end">
@@ -146,8 +146,8 @@ else
                         </td>
 
                         <td class="text-end">
-                            <div class="fw-semibold">@employee.MonthlyEarnings.ToString("N2") BGN</div>
-                            <div class="small text-muted">All-time: @employee.TotalEarnings.ToString("N2") BGN</div>
+                            <div class="fw-semibold">@employee.MonthlyEarnings.ToString("N2") EUR</div>
+                            <div class="small text-muted">All-time: @employee.TotalEarnings.ToString("N2") EUR</div>
                         </td>
 
                         <td>

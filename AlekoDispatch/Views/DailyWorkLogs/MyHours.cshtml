@@ -1,4 +1,4 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeMyHoursViewModel
@@ -72,12 +72,12 @@
 
             <div class="col-md-4">
                 <div class="small text-muted">Hourly Rate</div>
-                <div class="fs-4 fw-semibold">@Model.Profile.HourlyRate.ToString("N2") BGN/h</div>
+                <div class="fs-4 fw-semibold">@Model.Profile.HourlyRate.ToString("N2") EUR/h</div>
             </div>
 
             <div class="col-md-4">
                 <div class="small text-muted">Estimated Earnings (@periodLabel)</div>
-                <div class="fs-4 fw-semibold">@Model.FilteredEarnings.ToString("N2") BGN</div>
+                <div class="fs-4 fw-semibold">@Model.FilteredEarnings.ToString("N2") EUR</div>
             </div>
         </div>
     </div>
@@ -222,7 +222,7 @@ else
 
                         <td>
                             @(string.IsNullOrWhiteSpace(log.Notes)
-                                ? "—"
+                                ? "�"
                                 : log.Notes)
                         </td>
                     </tr>

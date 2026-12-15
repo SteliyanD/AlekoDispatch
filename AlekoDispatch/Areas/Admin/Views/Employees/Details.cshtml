@@ -1,4 +1,4 @@
-ï»¿@using AlekoDispatch.ViewModels.Employees
+@using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeDetailsViewModel
 
@@ -55,7 +55,7 @@
                     <dt class="col-sm-6">Phone</dt>
                     <dd class="col-sm-6">
                         @(string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber)
-                            ? "â€”"
+                            ? "—"
                             : Model.Profile.PhoneNumber)
                     </dd>
 
@@ -63,7 +63,7 @@
                     <dd class="col-sm-6">@Model.Profile.HireDate</dd>
 
                     <dt class="col-sm-6">Hourly Rate</dt>
-                    <dd class="col-sm-6">@Model.Profile.HourlyRate.ToString("N2") BGN/h</dd>
+                    <dd class="col-sm-6">@Model.Profile.HourlyRate.ToString("N2") EUR/h</dd>
 
                     <dt class="col-sm-6">Total Shifts</dt>
                     <dd class="col-sm-6">@Model.TotalShiftsCount</dd>
@@ -72,13 +72,13 @@
                     <dd class="col-sm-6">@Model.MonthlyHoursWorked.ToString("N1") hrs</dd>
 
                     <dt class="col-sm-6">Earnings (This Month)</dt>
-                    <dd class="col-sm-6 fw-semibold">@Model.MonthlyEarnings.ToString("N2") BGN</dd>
+                    <dd class="col-sm-6 fw-semibold">@Model.MonthlyEarnings.ToString("N2") EUR</dd>
 
                     <dt class="col-sm-6">All-Time Hours</dt>
                     <dd class="col-sm-6">@Model.Profile.TotalHoursWorked.ToString("N1") hrs</dd>
 
                     <dt class="col-sm-6">All-Time Earnings</dt>
-                    <dd class="col-sm-6 fw-semibold">@Model.Profile.TotalEarnings.ToString("N2") BGN</dd>
+                    <dd class="col-sm-6 fw-semibold">@Model.Profile.TotalEarnings.ToString("N2") EUR</dd>
                 </dl>
             </div>
         </div>
@@ -150,7 +150,7 @@
 
                                         <td>
                                             @(string.IsNullOrWhiteSpace(log.Notes)
-                                                ? "â€”"
+                                                ? "—"
                                                 : log.Notes)
                                         </td>
                                     </tr>
