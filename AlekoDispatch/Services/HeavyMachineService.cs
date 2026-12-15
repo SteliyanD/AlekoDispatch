@@ -181,6 +181,7 @@ namespace AlekoDispatch.Services
         {
             var machine = await _context.HeavyMachines
                 .Include(m => m.DailyWorkLogs)
+                .Include(m => m.MaintenanceRecords)
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (machine == null)
@@ -192,6 +193,12 @@ namespace AlekoDispatch.Services
             {
                 throw new InvalidOperationException(
                     $"Cannot delete machine \"{machine.Model} [{machine.InventoryNumber}]\" because it has {machine.DailyWorkLogs.Count} recorded daily work log(s). Delete the associated logs first.");
+            }
+
+            if (machine.MaintenanceRecords.Any())
+            {
+                throw new InvalidOperationException(
+                    $"Cannot delete machine \"{machine.Model} [{machine.InventoryNumber}]\" because it has {machine.MaintenanceRecords.Count} recorded maintenance log(s). Delete the associated maintenance records first.");
             }
 
             _context.HeavyMachines.Remove(machine);
