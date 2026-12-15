@@ -16,7 +16,7 @@ namespace AlekoDispatch.Data
             await context.Database.MigrateAsync();
 
             // Roles setup
-            string[] roleNames = { "Administrator", "User" };
+            string[] roleNames = { "Administrator", "Employee" };
             foreach (var roleName in roleNames)
             {
                 if (!await roleManager.RoleExistsAsync(roleName))
@@ -79,11 +79,11 @@ namespace AlekoDispatch.Data
 
                 var employeeRoleResult = await userManager.AddToRoleAsync(
                     employeeUser,
-                    "User");
+                    "Employee");
 
                 EnsureIdentitySuccess(
                     employeeRoleResult,
-                    $"Assigning User role to '{employeeEmail}'");
+                    $"Assigning Employee role to '{employeeEmail}'");
             }
 
             // EmployeeProfiles seeding (1:1 linked to IdentityUsers)
