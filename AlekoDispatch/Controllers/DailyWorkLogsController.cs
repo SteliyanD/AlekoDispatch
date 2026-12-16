@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿using AlekoDispatch.Data.Enums;
+using System.Security.Claims;
 using AlekoDispatch.Services;
 using AlekoDispatch.ViewModels.DailyWorkLogs;
 using Microsoft.AspNetCore.Authorization;
@@ -33,7 +34,7 @@ namespace AlekoDispatch.Controllers
                 ? await _employeeService.GetEntityByUserIdAsync(userId)
                 : null;
 
-            ViewBag.CanLogShift = profile == null || profile.IsActive;
+            ViewBag.CanLogShift = profile == null || profile.Status == EmployeeAccountStatus.Active;
 
             var model = await _logService.GetAllAsync(workSiteId, heavyMachineId, searchTerm, currentPage);
             return View(model);
@@ -72,7 +73,7 @@ namespace AlekoDispatch.Controllers
                 ? await _employeeService.GetEntityByUserIdAsync(userId)
                 : null;
 
-            if (profile != null && !profile.IsActive)
+            if (profile != null && profile.Status != EmployeeAccountStatus.Active)
             {
                 TempData["ErrorMessage"] = "Your operator profile is currently inactive. Contact an administrator to log new shifts.";
                 return RedirectToAction(nameof(Index));

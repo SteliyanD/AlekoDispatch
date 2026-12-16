@@ -1,9 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using AlekoDispatch.Data;
+using AlekoDispatch.Data.Enums;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace AlekoDispatch.Areas.Identity.Pages.Account
 {
@@ -11,11 +14,16 @@ namespace AlekoDispatch.Areas.Identity.Pages.Account
     public class LoginModel : PageModel
     {
         private readonly SignInManager<IdentityUser> _signInManager;
+        private readonly ApplicationDbContext _context;
         private readonly ILogger<LoginModel> _logger;
 
-        public LoginModel(SignInManager<IdentityUser> signInManager, ILogger<LoginModel> logger)
+        public LoginModel(
+            SignInManager<IdentityUser> signInManager,
+            ApplicationDbContext context,
+            ILogger<LoginModel> logger)
         {
             _signInManager = signInManager;
+            _context = context;
             _logger = logger;
         }
 
@@ -26,6 +34,9 @@ namespace AlekoDispatch.Areas.Identity.Pages.Account
 
         [TempData]
         public string? ErrorMessage { get; set; }
+
+        [TempData]
+        public string? StatusMessage { get; set; }
 
         public class InputModel
         {
@@ -75,6 +86,22 @@ namespace AlekoDispatch.Areas.Identity.Pages.Account
 
                 if (result.IsLockedOut)
                 {
+                    var normalizedEmail = Input.Email.Trim().ToUpperInvariant();
+                    var profileStatus = await _context.EmployeeProfiles
+                        .AsNoTracking()
+                        .Where(p => p.User.NormalizedEmail == normalizedEmail)
+                        .Select(p => (EmployeeAccountStatus?)p.Status)
+                        .FirstOrDefaultAsync();
+
+                    if (profileStatus == EmployeeAccountStatus.PendingApproval)
+                    {
+                        _logger.LogInformation("Unapproved operator attempted to log in.");
+                        ModelState.AddModelError(
+                            string.Empty,
+                            "Your account is awaiting administrator approval before you can access the dispatch portal.");
+                        return Page();
+                    }
+
                     _logger.LogWarning("Deactivated or locked out user attempted to log in.");
                     return RedirectToPage("./Lockout");
                 }

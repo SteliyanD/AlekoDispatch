@@ -1,8 +1,9 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Encodings.Web;
 using AlekoDispatch.Common;
 using AlekoDispatch.Data;
+using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Data.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
@@ -153,17 +154,20 @@ public class RegisterModel : PageModel
                         $"Failed to assign the Employee role: {errors}");
                 }
 
+                // Lock the account until an administrator approves the profile
+                user.LockoutEnabled = true;
+                user.LockoutEnd = DateTimeOffset.MaxValue;
+                await _userManager.UpdateAsync(user);
+
                 var profile = new EmployeeProfile
                 {
                     UserId = user.Id,
                     FullName = Input.FullName.Trim(),
                     Position = Input.Position.Trim(),
-                    PhoneNumber = string.IsNullOrWhiteSpace(Input.PhoneNumber)
-                        ? null
-                        : Input.PhoneNumber.Trim(),
+                    PhoneNumber = PhoneNumberFormatter.Normalize(Input.PhoneNumber),
                     HourlyRate = 20.00m,
                     HireDate = DateTime.Today,
-                    IsActive = true
+                    Status = EmployeeAccountStatus.PendingApproval
                 };
 
                 await _context.EmployeeProfiles.AddAsync(profile);
@@ -194,24 +198,10 @@ public class RegisterModel : PageModel
                     "Confirm your email",
                     $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
 
-                if (_userManager.Options.SignIn.RequireConfirmedAccount)
-                {
-                    return RedirectToPage(
-                        "RegisterConfirmation",
-                        new
-                        {
-                            email = Input.Email,
-                            returnUrl = returnUrl
-                        });
-                }
-                else
-                {
-                    await _signInManager.SignInAsync(
-                        user,
-                        isPersistent: false);
+                TempData["StatusMessage"] =
+                    "Your operator account has been created and is awaiting administrator approval before you can sign in.";
 
-                    return LocalRedirect(returnUrl);
-                }
+                return RedirectToPage("./Login", new { returnUrl });
             }
 
             foreach (var error in result.Errors)

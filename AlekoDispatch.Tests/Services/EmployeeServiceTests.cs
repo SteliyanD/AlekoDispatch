@@ -1,4 +1,4 @@
-using AlekoDispatch.Data;
+﻿using AlekoDispatch.Data;
 using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Data.Models;
 using AlekoDispatch.Services;
@@ -48,7 +48,7 @@ namespace AlekoDispatch.Tests.Services
                 PhoneNumber = "0888123456",
                 HourlyRate = 20m,
                 HireDate = new DateTime(2025, 5, 1),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
 
             await _context.Users.AddAsync(user);
@@ -114,7 +114,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Operator",
                 HourlyRate = 15m,
                 HireDate = new DateTime(2025, 1, 10),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
 
             var thisMonthDate = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -183,7 +183,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Bulldozer Operator",
                 HourlyRate = 25m,
                 HireDate = new DateTime(2025, 3, 15),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
 
             var inactiveEmp = new EmployeeProfile
@@ -195,7 +195,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Driver",
                 HourlyRate = 18m,
                 HireDate = new DateTime(2024, 10, 1),
-                IsActive = false
+                Status = EmployeeAccountStatus.Deactivated
             };
 
             var thisMonth = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
@@ -230,7 +230,7 @@ namespace AlekoDispatch.Tests.Services
 
             await _context.SaveChangesAsync();
 
-            var activeOnly = await _service.GetAllAdminAsync(searchTerm: "bulldozer", isActive: true);
+            var activeOnly = await _service.GetAllAdminAsync(searchTerm: "bulldozer", status: EmployeeAccountStatus.Active);
             var georgi = activeOnly.Employees.Single();
 
             Assert.That(activeOnly.Employees.Count(), Is.EqualTo(1));
@@ -255,7 +255,7 @@ namespace AlekoDispatch.Tests.Services
                 PhoneNumber = "0888000000",
                 HourlyRate = 15m,
                 HireDate = new DateTime(2025, 1, 1),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
 
             await _context.Users.AddAsync(user);
@@ -271,7 +271,7 @@ namespace AlekoDispatch.Tests.Services
                 PhoneNumber = "   ",
                 HourlyRate = 28.5m,
                 HireDate = new DateTime(2026, 2, 1),
-                IsActive = false
+                Status = EmployeeAccountStatus.Deactivated
             };
 
             var updated = await _service.UpdateAsync(editModel);
@@ -285,7 +285,7 @@ namespace AlekoDispatch.Tests.Services
             Assert.That(saved.Position, Is.EqualTo("Senior Operator"));
             Assert.That(saved.PhoneNumber, Is.Null);
             Assert.That(saved.HourlyRate, Is.EqualTo(28.5m));
-            Assert.That(saved.IsActive, Is.False);
+            Assert.That(saved.Status, Is.EqualTo(EmployeeAccountStatus.Deactivated));
         }
 
         [Test]
@@ -301,7 +301,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Operator",
                 HourlyRate = 20m,
                 HireDate = DateTime.Today,
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
 
             await _context.Users.AddAsync(user);
@@ -309,17 +309,17 @@ namespace AlekoDispatch.Tests.Services
             await _context.SaveChangesAsync();
 
             var firstToggle = await _service.ToggleActiveStatusAsync(1);
-            var afterFirst = (await _context.EmployeeProfiles.FindAsync(1))!.IsActive;
+            var afterFirst = (await _context.EmployeeProfiles.FindAsync(1))!.Status;
 
             var secondToggle = await _service.ToggleActiveStatusAsync(1);
-            var afterSecond = (await _context.EmployeeProfiles.FindAsync(1))!.IsActive;
+            var afterSecond = (await _context.EmployeeProfiles.FindAsync(1))!.Status;
 
             var missingToggle = await _service.ToggleActiveStatusAsync(404);
 
             Assert.That(firstToggle, Is.True);
-            Assert.That(afterFirst, Is.False);
+            Assert.That(afterFirst, Is.EqualTo(EmployeeAccountStatus.Deactivated));
             Assert.That(secondToggle, Is.True);
-            Assert.That(afterSecond, Is.True);
+            Assert.That(afterSecond, Is.EqualTo(EmployeeAccountStatus.Active));
             Assert.That(missingToggle, Is.False);
         }
 
@@ -336,7 +336,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Bulldozer Operator",
                 HourlyRate = 25m,
                 HireDate = new DateTime(2025, 3, 15),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
             var site = new WorkSite { Id = 1, Name = "Main Quarry", Location = "Pleven", Status = WorkSiteStatus.Active };
             var machine = new HeavyMachine { Id = 1, Model = "Komatsu D65", InventoryNumber = "BD-01", IsOperational = true };
@@ -406,7 +406,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Operator",
                 HourlyRate = 22.00m,
                 HireDate = DateTime.Today,
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
             await _context.EmployeeProfiles.AddAsync(profile);
             await _context.SaveChangesAsync();
@@ -414,7 +414,7 @@ namespace AlekoDispatch.Tests.Services
             var deactivatedResult = await _service.ToggleActiveStatusAsync(profile.Id);
 
             Assert.That(deactivatedResult, Is.True);
-            Assert.That(profile.IsActive, Is.False);
+            Assert.That(profile.Status, Is.EqualTo(EmployeeAccountStatus.Deactivated));
             Assert.That(user.LockoutEnabled, Is.True);
             Assert.That(user.LockoutEnd, Is.EqualTo(DateTimeOffset.MaxValue));
             Assert.That(user.SecurityStamp, Is.Not.EqualTo("initial-stamp"));
@@ -424,7 +424,7 @@ namespace AlekoDispatch.Tests.Services
             var reactivatedResult = await _service.ToggleActiveStatusAsync(profile.Id);
 
             Assert.That(reactivatedResult, Is.True);
-            Assert.That(profile.IsActive, Is.True);
+            Assert.That(profile.Status, Is.EqualTo(EmployeeAccountStatus.Active));
             Assert.That(user.LockoutEnd, Is.Null);
             Assert.That(user.SecurityStamp, Is.Not.EqualTo(deactivatedStamp));
         }

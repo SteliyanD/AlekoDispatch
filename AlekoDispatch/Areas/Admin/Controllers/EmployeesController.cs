@@ -1,4 +1,5 @@
-﻿using AlekoDispatch.Services;
+﻿using AlekoDispatch.Data.Enums;
+using AlekoDispatch.Services;
 using AlekoDispatch.ViewModels.Employees;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,9 +21,9 @@ namespace AlekoDispatch.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
-            [FromQuery] bool? isActive)
+            [FromQuery] EmployeeAccountStatus? status)
         {
-            var model = await _employeeService.GetAllAdminAsync(searchTerm, isActive);
+            var model = await _employeeService.GetAllAdminAsync(searchTerm, status);
             return View(model);
         }
 

@@ -1,4 +1,5 @@
-﻿@using AlekoDispatch.Common
+﻿@using AlekoDispatch.Data.Enums
+@using AlekoDispatch.Common
 @using System.Globalization
 @using AlekoDispatch.ViewModels.Employees
 
@@ -47,7 +48,7 @@
             All Work Logs
         </a>
 
-        @if (Model.Profile.IsActive)
+        @if ((Model.Profile.Status == EmployeeAccountStatus.Active))
         {
             <a asp-action="Create" class="btn btn-primary">
                 Log Daily Shift
@@ -56,7 +57,7 @@
     </div>
 </div>
 
-@if (!Model.Profile.IsActive)
+@if ((Model.Profile.Status != EmployeeAccountStatus.Active))
 {
     <div class="alert alert-warning" role="alert">
         Your operator profile is currently marked as <strong>Inactive</strong>. Contact an administrator to log new shifts.

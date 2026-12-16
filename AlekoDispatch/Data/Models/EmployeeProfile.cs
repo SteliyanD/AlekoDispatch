@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using AlekoDispatch.Common;
+using AlekoDispatch.Data.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace AlekoDispatch.Data.Models
@@ -33,7 +34,7 @@ namespace AlekoDispatch.Data.Models
         [Required]
         public DateTime HireDate { get; set; }
 
-        public bool IsActive { get; set; } = true;
+        public EmployeeAccountStatus Status { get; set; } = EmployeeAccountStatus.PendingApproval;
 
         public ICollection<DailyWorkLog> WorkLogs { get; set; }
             = new List<DailyWorkLog>();

@@ -1,4 +1,6 @@
-﻿using AlekoDispatch.Data;
+﻿using AlekoDispatch.Common;
+using AlekoDispatch.Data;
+using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Data.Models;
 using AlekoDispatch.ViewModels.DailyWorkLogs;
 using AlekoDispatch.ViewModels.Employees;
@@ -38,7 +40,7 @@ namespace AlekoDispatch.Services
                     Email = e.User.Email ?? string.Empty,
                     HourlyRate = e.HourlyRate,
                     HireDate = e.HireDate.ToString("dd.MM.yyyy"),
-                    IsActive = e.IsActive,
+                    Status = e.Status,
                     TotalHoursWorked = e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m,
                     TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
                 })
@@ -130,7 +132,7 @@ namespace AlekoDispatch.Services
         {
             return await _context.EmployeeProfiles
                 .AsNoTracking()
-                .Where(e => e.IsActive)
+                .Where(e => e.Status == EmployeeAccountStatus.Active)
                 .OrderBy(e => e.FullName)
                 .Select(e => new SelectListItem
                 {
@@ -140,7 +142,7 @@ namespace AlekoDispatch.Services
                 .ToListAsync();
         }
 
-        public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null)
+        public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, EmployeeAccountStatus? status = null)
         {
             int currentYear = DateTime.Today.Year;
             int currentMonth = DateTime.Today.Month;
@@ -149,9 +151,9 @@ namespace AlekoDispatch.Services
                 .AsNoTracking()
                 .AsQueryable();
 
-            if (isActive.HasValue)
+            if (status.HasValue)
             {
-                query = query.Where(e => e.IsActive == isActive.Value);
+                query = query.Where(e => e.Status == status.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -164,7 +166,7 @@ namespace AlekoDispatch.Services
             }
 
             var employees = await query
-                .OrderByDescending(e => e.IsActive)
+                .OrderBy(e => e.Status)
                 .ThenBy(e => e.FullName)
                 .Select(e => new EmployeeProfileViewModel
                 {
@@ -175,7 +177,7 @@ namespace AlekoDispatch.Services
                     Email = e.User.Email ?? string.Empty,
                     HourlyRate = e.HourlyRate,
                     HireDate = e.HireDate.ToString("dd.MM.yyyy"),
-                    IsActive = e.IsActive,
+                    Status = e.Status,
                     MonthlyHoursWorked = e.WorkLogs
                         .Where(w => w.LogDate.Year == currentYear && w.LogDate.Month == currentMonth)
                         .Sum(w => (decimal?)w.HoursWorked) ?? 0m,
@@ -190,7 +192,7 @@ namespace AlekoDispatch.Services
             return new EmployeeAdminQueryViewModel
             {
                 SearchTerm = searchTerm,
-                IsActive = isActive,
+                Status = status,
                 Employees = employees
             };
         }
@@ -214,7 +216,7 @@ namespace AlekoDispatch.Services
                         Email = e.User.Email ?? string.Empty,
                         HourlyRate = e.HourlyRate,
                         HireDate = e.HireDate.ToString("dd.MM.yyyy"),
-                        IsActive = e.IsActive,
+                        Status = e.Status,
                         TotalHoursWorked = e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m,
                         TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
                     },
@@ -262,7 +264,7 @@ namespace AlekoDispatch.Services
                     PhoneNumber = e.PhoneNumber,
                     HourlyRate = e.HourlyRate,
                     HireDate = e.HireDate,
-                    IsActive = e.IsActive
+                    Status = e.Status
                 })
                 .FirstOrDefaultAsync();
         }
@@ -278,20 +280,18 @@ namespace AlekoDispatch.Services
                 return false;
             }
 
-            bool statusChanged = employee.IsActive != model.IsActive;
+            bool statusChanged = employee.Status != model.Status;
 
             employee.FullName = model.FullName.Trim();
             employee.Position = model.Position.Trim();
-            employee.PhoneNumber = string.IsNullOrWhiteSpace(model.PhoneNumber)
-                ? null
-                : model.PhoneNumber.Trim();
+            employee.PhoneNumber = PhoneNumberFormatter.Normalize(model.PhoneNumber);
             employee.HourlyRate = model.HourlyRate;
             employee.HireDate = model.HireDate;
-            employee.IsActive = model.IsActive;
+            employee.Status = model.Status;
 
             if (statusChanged && employee.User != null)
             {
-                SyncUserLockoutState(employee.User, employee.IsActive);
+                SyncUserLockoutState(employee.User, employee.Status);
             }
 
             await _context.SaveChangesAsync();
@@ -309,21 +309,23 @@ namespace AlekoDispatch.Services
                 return false;
             }
 
-            employee.IsActive = !employee.IsActive;
+            employee.Status = employee.Status == EmployeeAccountStatus.Active
+                ? EmployeeAccountStatus.Deactivated
+                : EmployeeAccountStatus.Active;
 
             if (employee.User != null)
             {
-                SyncUserLockoutState(employee.User, employee.IsActive);
+                SyncUserLockoutState(employee.User, employee.Status);
             }
 
             await _context.SaveChangesAsync();
             return true;
         }
 
-        private static void SyncUserLockoutState(IdentityUser user, bool isActive)
+        private static void SyncUserLockoutState(IdentityUser user, EmployeeAccountStatus status)
         {
             user.LockoutEnabled = true;
-            user.LockoutEnd = isActive ? null : DateTimeOffset.MaxValue;
+            user.LockoutEnd = status == EmployeeAccountStatus.Active ? null : DateTimeOffset.MaxValue;
             user.SecurityStamp = Guid.NewGuid().ToString();
         }
     }

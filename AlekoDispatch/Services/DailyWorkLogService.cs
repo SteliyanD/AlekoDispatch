@@ -128,7 +128,7 @@ namespace AlekoDispatch.Services
                 .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.UserId == userId);
 
-            if (employeeProfile != null && !employeeProfile.IsActive)
+            if (employeeProfile != null && employeeProfile.Status != EmployeeAccountStatus.Active)
             {
                 throw new InvalidOperationException("Your employee profile is inactive. You cannot record new work logs.");
             }

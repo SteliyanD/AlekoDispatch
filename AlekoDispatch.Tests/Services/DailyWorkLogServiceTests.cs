@@ -1,4 +1,4 @@
-using AlekoDispatch.Data;
+﻿using AlekoDispatch.Data;
 using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Data.Models;
 using AlekoDispatch.Services;
@@ -44,7 +44,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Excavator Operator",
                 HourlyRate = 22m,
                 HireDate = new DateTime(2025, 6, 1),
-                IsActive = true
+                Status = EmployeeAccountStatus.Active
             };
             var site = new WorkSite { Id = 1, Name = "Industrial Zone", Location = "Pleven", Status = WorkSiteStatus.Active };
             var machine = new HeavyMachine
@@ -99,7 +99,7 @@ namespace AlekoDispatch.Tests.Services
                 Position = "Operator",
                 HourlyRate = 20m,
                 HireDate = new DateTime(2025, 1, 1),
-                IsActive = false
+                Status = EmployeeAccountStatus.Deactivated
             };
             var site = new WorkSite { Id = 1, Name = "Site A", Location = "Pleven", Status = WorkSiteStatus.Active };
             var machine = new HeavyMachine { Id = 1, Model = "CAT 320", InventoryNumber = "INV-01", IsOperational = true };

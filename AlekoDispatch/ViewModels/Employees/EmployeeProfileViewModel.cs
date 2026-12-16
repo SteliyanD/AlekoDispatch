@@ -1,4 +1,6 @@
-﻿namespace AlekoDispatch.ViewModels.Employees
+﻿using AlekoDispatch.Data.Enums;
+
+namespace AlekoDispatch.ViewModels.Employees
 {
     public class EmployeeProfileViewModel
     {
@@ -9,7 +11,7 @@
         public string Email { get; set; } = null!;
         public decimal HourlyRate { get; set; }
         public string HireDate { get; set; } = null!;
-        public bool IsActive { get; set; }
+        public EmployeeAccountStatus Status { get; set; }
 
         public decimal MonthlyHoursWorked { get; set; }
         public decimal MonthlyEarnings { get; set; }

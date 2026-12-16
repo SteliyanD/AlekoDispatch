@@ -1,5 +1,6 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using AlekoDispatch.Common;
+using AlekoDispatch.Data.Enums;
 
 namespace AlekoDispatch.ViewModels.Employees
 {
@@ -43,7 +44,7 @@ namespace AlekoDispatch.ViewModels.Employees
         [Display(Name = "Hire Date")]
         public DateTime HireDate { get; set; }
 
-        [Display(Name = "Active Status")]
-        public bool IsActive { get; set; }
+        [Display(Name = "Account Status")]
+        public EmployeeAccountStatus Status { get; set; }
     }
 }

@@ -1,4 +1,5 @@
-﻿using AlekoDispatch.Data.Models;
+﻿using AlekoDispatch.Data.Enums;
+using AlekoDispatch.Data.Models;
 using AlekoDispatch.ViewModels.Employees;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -17,7 +18,7 @@ namespace AlekoDispatch.Services
         Task<IEnumerable<SelectListItem>> GetActiveEmployeesSelectListAsync();
 
         // Admin operations
-        Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, bool? isActive = null);
+        Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, EmployeeAccountStatus? status = null);
         Task<EmployeeDetailsViewModel?> GetDetailsAdminAsync(int id);
         Task<EmployeeEditFormModel?> GetForEditAsync(int id);
         Task<bool> UpdateAsync(EmployeeEditFormModel model);

@@ -1,4 +1,5 @@
 ﻿@using AlekoDispatch.Common
+@using AlekoDispatch.Data.Enums
 @using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeAdminQueryViewModel
@@ -8,7 +9,7 @@
 
     bool hasActiveFilters =
         !string.IsNullOrWhiteSpace(Model.SearchTerm) ||
-        Model.IsActive.HasValue;
+        Model.Status.HasValue;
 }
 
 @if (TempData["SuccessMessage"] != null)
@@ -51,14 +52,14 @@
                 </div>
 
                 <div class="col-md-3">
-                    <label asp-for="IsActive" class="form-label">
+                    <label asp-for="Status" class="form-label">
                         Status
                     </label>
 
-                    <select asp-for="IsActive" class="form-select">
+                    <select asp-for="Status"
+                            asp-items="Html.GetEnumSelectList<EmployeeAccountStatus>()"
+                            class="form-select">
                         <option value="">All Statuses</option>
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
                     </select>
                 </div>
 
@@ -117,6 +118,11 @@ else
             <tbody>
                 @foreach (var employee in Model.Employees)
                 {
+                    bool isCurrentlyActive = employee.Status == EmployeeAccountStatus.Active;
+                    string actionLabel = employee.Status == EmployeeAccountStatus.PendingApproval
+                        ? "Approve"
+                        : (isCurrentlyActive ? "Deactivate" : "Activate");
+
                     <tr>
                         <td>
                             <a asp-action="Details"
@@ -149,14 +155,18 @@ else
                             <div class="small text-muted">All-time: @employee.TotalEarnings.ToString("N2") EUR</div>
                         </td>
 
-                        <td>
-                            @if (employee.IsActive)
+                        <td class="text-nowrap">
+                            @switch (employee.Status)
                             {
-                                <span class="badge bg-success">Active</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Inactive</span>
+                                case EmployeeAccountStatus.PendingApproval:
+                                    <span class="badge bg-warning text-dark">Pending Approval</span>
+                                    break;
+                                case EmployeeAccountStatus.Active:
+                                    <span class="badge bg-success">Active</span>
+                                    break;
+                                case EmployeeAccountStatus.Deactivated:
+                                    <span class="badge bg-secondary">Deactivated</span>
+                                    break;
                             }
                         </td>
 
@@ -175,10 +185,10 @@ else
                                 </a>
 
                                 <button type="button"
-                                        class="btn btn-sm @(employee.IsActive ? "btn-outline-danger" : "btn-outline-success")"
+                                        class="btn btn-sm @(isCurrentlyActive ? "btn-outline-danger" : "btn-outline-success")"
                                         data-bs-toggle="modal"
                                         data-bs-target="#toggleStatusModal-@employee.Id">
-                                    @(employee.IsActive ? "Deactivate" : "Activate")
+                                    @actionLabel
                                 </button>
                             </div>
                         </td>
@@ -190,6 +200,11 @@ else
 
     @foreach (var employee in Model.Employees)
     {
+        bool isCurrentlyActive = employee.Status == EmployeeAccountStatus.Active;
+        string actionLabel = employee.Status == EmployeeAccountStatus.PendingApproval
+            ? "Approve"
+            : (isCurrentlyActive ? "Deactivate" : "Activate");
+
         <div class="modal fade"
              id="toggleStatusModal-@employee.Id"
              tabindex="-1"
@@ -201,7 +216,7 @@ else
                     <div class="modal-header">
                         <h5 class="modal-title"
                             id="toggleStatusLabel-@employee.Id">
-                            @(employee.IsActive ? "Deactivate Employee" : "Activate Employee")
+                            @actionLabel Employee
                         </h5>
 
                         <button type="button"
@@ -213,13 +228,19 @@ else
 
                     <div class="modal-body">
                         Are you sure you want to
-                        <strong>@(employee.IsActive ? "deactivate" : "activate")</strong>
+                        <strong>@actionLabel.ToLowerInvariant()</strong>
                         <strong>@employee.FullName</strong>?
 
-                        @if (employee.IsActive)
+                        @if (isCurrentlyActive)
                         {
                             <p class="text-muted small mt-2 mb-0">
                                 Deactivated employees will be immediately signed out and locked out of the system until reactivated.
+                            </p>
+                        }
+                        else if (employee.Status == EmployeeAccountStatus.PendingApproval)
+                        {
+                            <p class="text-muted small mt-2 mb-0">
+                                Approving this operator unlocks their account and grants dispatch portal access.
                             </p>
                         }
                     </div>
@@ -238,8 +259,8 @@ else
                             @Html.AntiForgeryToken()
 
                             <button type="submit"
-                                    class="btn @(employee.IsActive ? "btn-danger" : "btn-success")">
-                                @(employee.IsActive ? "Deactivate" : "Activate")
+                                    class="btn @(isCurrentlyActive ? "btn-danger" : "btn-success")">
+                                @actionLabel
                             </button>
                         </form>
                     </div>

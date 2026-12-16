@@ -1,4 +1,4 @@
-@page
+﻿@page
 @namespace AlekoDispatch.Areas.Identity.Pages.Account
 @model LoginModel
 
@@ -13,6 +13,14 @@
             Sign in to access work sites, machine assignments, and daily shift logs.
         </p>
     </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @Model.StatusMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
 
     <div class="row justify-content-center">
         <div class="col-md-8 col-lg-6 col-xl-5">

@@ -104,7 +104,7 @@ namespace AlekoDispatch.Data
                         PhoneNumber = "+359 888 100 200",
                         HourlyRate = 32.00m,
                         HireDate = new DateTime(2024, 3, 15),
-                        IsActive = true
+                        Status = EmployeeAccountStatus.Active
                     });
                 }
 
@@ -118,7 +118,7 @@ namespace AlekoDispatch.Data
                         PhoneNumber = "+359 888 300 400",
                         HourlyRate = 24.50m,
                         HireDate = new DateTime(2025, 1, 10),
-                        IsActive = true
+                        Status = EmployeeAccountStatus.Active
                     });
                 }
 
