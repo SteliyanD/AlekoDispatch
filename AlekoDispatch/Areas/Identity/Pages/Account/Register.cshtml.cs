@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -217,6 +216,19 @@ public class RegisterModel : PageModel
 
             foreach (var error in result.Errors)
             {
+                if (error.Code == nameof(IdentityErrorDescriber.DuplicateUserName))
+                {
+                    ModelState.AddModelError(
+                        $"{nameof(Input)}.{nameof(Input.Email)}",
+                        $"An account with email '{Input.Email}' is already registered.");
+                    continue;
+                }
+
+                if (error.Code == nameof(IdentityErrorDescriber.DuplicateEmail))
+                {
+                    continue;
+                }
+
                 ModelState.AddModelError(
                     string.Empty,
                     error.Description);
