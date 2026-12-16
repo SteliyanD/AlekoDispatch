@@ -1,0 +1,87 @@
+@page
+@namespace AlekoDispatch.Areas.Identity.Pages.Account
+@model LoginModel
+
+@{
+    ViewData["Title"] = "Operator Sign In";
+}
+
+<div class="container py-4">
+    <div class="mb-4">
+        <h1>@ViewData["Title"]</h1>
+        <p class="text-muted mb-0">
+            Sign in to access work sites, machine assignments, and daily shift logs.
+        </p>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6 col-xl-5">
+            <div class="card border">
+                <div class="card-header bg-light py-3">
+                    <h5 class="mb-0">Dispatch Portal Login</h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <form id="account"
+                          asp-route-returnUrl="@Model.ReturnUrl"
+                          method="post">
+
+                        <div asp-validation-summary="ModelOnly"
+                             class="text-danger mb-3"
+                             role="alert">
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Email"
+                                   class="form-control"
+                                   autocomplete="username"
+                                   aria-required="true"
+                                   placeholder="name@aleko.bg" />
+                            <label asp-for="Input.Email">Email</label>
+                            <span asp-validation-for="Input.Email"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Input.Password"
+                                   class="form-control"
+                                   autocomplete="current-password"
+                                   aria-required="true"
+                                   placeholder="Password" />
+                            <label asp-for="Input.Password">Password</label>
+                            <span asp-validation-for="Input.Password"
+                                  class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" asp-for="Input.RememberMe" />
+                            <label class="form-check-label" asp-for="Input.RememberMe">
+                                Remember me on this device
+                            </label>
+                        </div>
+
+                        <hr class="my-4" />
+
+                        <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
+                            <a asp-page="./Register"
+                               asp-route-returnUrl="@Model.ReturnUrl"
+                               class="btn btn-outline-secondary">
+                                Register Operator
+                            </a>
+
+                            <button id="login-submit"
+                                    type="submit"
+                                    class="btn btn-primary px-4">
+                                Sign In
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
