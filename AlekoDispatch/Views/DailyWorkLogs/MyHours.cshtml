@@ -1,3 +1,4 @@
+﻿@using AlekoDispatch.Common
 @using System.Globalization
 @using AlekoDispatch.ViewModels.Employees
 
@@ -35,7 +36,7 @@
             @Model.Profile.Position
             @if (!string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber))
             {
-                <span>&bull; @Model.Profile.PhoneNumber</span>
+                <span>&bull; @PhoneNumberFormatter.Normalize(Model.Profile.PhoneNumber)</span>
             }
             <span>&bull; Hired @Model.Profile.HireDate</span>
         </p>
@@ -222,7 +223,7 @@ else
 
                         <td>
                             @(string.IsNullOrWhiteSpace(log.Notes)
-                                ? "�"
+                                ? "—"
                                 : log.Notes)
                         </td>
                     </tr>

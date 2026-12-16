@@ -1,3 +1,4 @@
+﻿@using AlekoDispatch.Common
 @using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeAdminQueryViewModel
@@ -103,13 +104,13 @@ else
                 <tr>
                     <th>Employee</th>
                     <th>Position</th>
-                    <th>Contact</th>
-                    <th>Hire Date</th>
-                    <th class="text-end">Hourly Rate</th>
+                    <th class="text-nowrap">Contact</th>
+                    <th class="text-nowrap">Hire Date</th>
+                    <th class="text-end text-nowrap">Hourly Rate</th>
                     <th class="text-end">Hours (This Month)</th>
                     <th class="text-end">Earnings (This Month)</th>
-                    <th>Status</th>
-                    <th class="text-end">Actions</th>
+                    <th class="text-nowrap">Status</th>
+                    <th class="text-end text-nowrap">Actions</th>
                 </tr>
             </thead>
 
@@ -128,24 +129,22 @@ else
 
                         <td>@employee.Position</td>
 
-                        <td>
-                            @(string.IsNullOrWhiteSpace(employee.PhoneNumber)
-                                ? "�"
-                                : employee.PhoneNumber)
+                        <td class="text-nowrap">
+                            @(PhoneNumberFormatter.Normalize(employee.PhoneNumber) ?? "—")
                         </td>
 
-                        <td>@employee.HireDate</td>
+                        <td class="text-nowrap">@employee.HireDate</td>
 
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             @employee.HourlyRate.ToString("N2") EUR/h
                         </td>
 
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div>@employee.MonthlyHoursWorked.ToString("N1") hrs</div>
                             <div class="small text-muted">All-time: @employee.TotalHoursWorked.ToString("N1") hrs</div>
                         </td>
 
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div class="fw-semibold">@employee.MonthlyEarnings.ToString("N2") EUR</div>
                             <div class="small text-muted">All-time: @employee.TotalEarnings.ToString("N2") EUR</div>
                         </td>
@@ -161,7 +160,7 @@ else
                             }
                         </td>
 
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
                             <div class="d-inline-flex gap-1">
                                 <a asp-action="Details"
                                    asp-route-id="@employee.Id"

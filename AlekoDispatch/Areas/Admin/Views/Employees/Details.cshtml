@@ -1,3 +1,4 @@
+ï»¿@using AlekoDispatch.Common
 @using AlekoDispatch.ViewModels.Employees
 
 @model EmployeeDetailsViewModel
@@ -54,9 +55,7 @@
 
                     <dt class="col-sm-6">Phone</dt>
                     <dd class="col-sm-6">
-                        @(string.IsNullOrWhiteSpace(Model.Profile.PhoneNumber)
-                            ? "—"
-                            : Model.Profile.PhoneNumber)
+                        @(PhoneNumberFormatter.Normalize(Model.Profile.PhoneNumber) ?? "â€”")
                     </dd>
 
                     <dt class="col-sm-6">Hire Date</dt>
@@ -150,7 +149,7 @@
 
                                         <td>
                                             @(string.IsNullOrWhiteSpace(log.Notes)
-                                                ? "—"
+                                                ? "â€”"
                                                 : log.Notes)
                                         </td>
                                     </tr>
