@@ -265,22 +265,24 @@ namespace AlekoDispatch.Tests.Services
             var editModel = new EmployeeEditFormModel
             {
                 Id = 1,
+                UserId = "u1",
                 Email = "test@aleko.bg",
                 FullName = "  New Name  ",
                 Position = "  Senior Operator  ",
                 PhoneNumber = "   ",
                 HourlyRate = 28.5m,
                 HireDate = new DateTime(2026, 2, 1),
-                Status = EmployeeAccountStatus.Deactivated
+                Status = EmployeeAccountStatus.Deactivated,
+                Role = "Employee"
             };
 
-            var updated = await _service.UpdateAsync(editModel);
-            var missingUpdated = await _service.UpdateAsync(new EmployeeEditFormModel { Id = 999, FullName = "X", Position = "Y" });
+            var updateResult = await _service.UpdateAsync(editModel);
+            var missingResult = await _service.UpdateAsync(new EmployeeEditFormModel { Id = 999, FullName = "X", Position = "Y" });
 
             var saved = await _context.EmployeeProfiles.FindAsync(1);
 
-            Assert.That(updated, Is.True);
-            Assert.That(missingUpdated, Is.False);
+            Assert.That(updateResult.Success, Is.True);
+            Assert.That(missingResult.Success, Is.False);
             Assert.That(saved!.FullName, Is.EqualTo("New Name"));
             Assert.That(saved.Position, Is.EqualTo("Senior Operator"));
             Assert.That(saved.PhoneNumber, Is.Null);
@@ -427,6 +429,133 @@ namespace AlekoDispatch.Tests.Services
             Assert.That(profile.Status, Is.EqualTo(EmployeeAccountStatus.Active));
             Assert.That(user.LockoutEnd, Is.Null);
             Assert.That(user.SecurityStamp, Is.Not.EqualTo(deactivatedStamp));
+        }
+
+        [Test]
+        public async Task ToggleAdminRoleAsync_PromotesEmployeeToAdministrator_AndDemotesBack()
+        {
+            const string adminRoleId = "role-admin";
+            const string employeeRoleId = "role-employee";
+            const string actingAdminId = "acting-admin";
+            const string targetUserId = "target-operator";
+
+            await _context.Roles.AddRangeAsync(
+                new IdentityRole { Id = adminRoleId, Name = "Administrator", NormalizedName = "ADMINISTRATOR" },
+                new IdentityRole { Id = employeeRoleId, Name = "Employee", NormalizedName = "EMPLOYEE" });
+
+            var targetUser = new IdentityUser
+            {
+                Id = targetUserId,
+                UserName = "operator@aleko.bg",
+                Email = "operator@aleko.bg",
+                SecurityStamp = "initial-stamp"
+            };
+
+            await _context.Users.AddAsync(targetUser);
+            await _context.UserRoles.AddAsync(new IdentityUserRole<string>
+            {
+                UserId = targetUserId,
+                RoleId = employeeRoleId
+            });
+
+            var profile = new EmployeeProfile
+            {
+                UserId = targetUserId,
+                FullName = "Ivan Petrov",
+                Position = "Excavator Operator",
+                HourlyRate = 22.00m,
+                HireDate = new DateTime(2026, 5, 1),
+                Status = EmployeeAccountStatus.Active
+            };
+
+            await _context.EmployeeProfiles.AddAsync(profile);
+            await _context.SaveChangesAsync();
+
+            var promoteResult = await _service.ToggleAdminRoleAsync(profile.Id, actingAdminId);
+
+            Assert.That(promoteResult.Success, Is.True);
+            Assert.That(promoteResult.ErrorMessage, Is.Null);
+            Assert.That(
+                await _context.UserRoles.AnyAsync(ur => ur.UserId == targetUserId && ur.RoleId == adminRoleId),
+                Is.True);
+            Assert.That(
+                await _context.UserRoles.AnyAsync(ur => ur.UserId == targetUserId && ur.RoleId == employeeRoleId),
+                Is.False);
+            Assert.That(targetUser.SecurityStamp, Is.Not.EqualTo("initial-stamp"));
+
+            var demoteResult = await _service.ToggleAdminRoleAsync(profile.Id, actingAdminId);
+
+            Assert.That(demoteResult.Success, Is.True);
+            Assert.That(demoteResult.ErrorMessage, Is.Null);
+            Assert.That(
+                await _context.UserRoles.AnyAsync(ur => ur.UserId == targetUserId && ur.RoleId == employeeRoleId),
+                Is.True);
+            Assert.That(
+                await _context.UserRoles.AnyAsync(ur => ur.UserId == targetUserId && ur.RoleId == adminRoleId),
+                Is.False);
+        }
+
+        [Test]
+        public async Task ToggleAdminRoleAsync_AndUpdateAsync_BlockSelfDemotion()
+        {
+            const string adminRoleId = "role-admin-self";
+            const string selfUserId = "self-admin";
+
+            await _context.Roles.AddAsync(
+                new IdentityRole { Id = adminRoleId, Name = "Administrator", NormalizedName = "ADMINISTRATOR" });
+
+            var selfUser = new IdentityUser
+            {
+                Id = selfUserId,
+                UserName = "admin@aleko.bg",
+                Email = "admin@aleko.bg"
+            };
+
+            await _context.Users.AddAsync(selfUser);
+            await _context.UserRoles.AddAsync(new IdentityUserRole<string>
+            {
+                UserId = selfUserId,
+                RoleId = adminRoleId
+            });
+
+            var profile = new EmployeeProfile
+            {
+                UserId = selfUserId,
+                FullName = "Aleko Ivanov",
+                Position = "Fleet Manager",
+                HourlyRate = 32.00m,
+                HireDate = new DateTime(2024, 3, 15),
+                Status = EmployeeAccountStatus.Active
+            };
+
+            await _context.EmployeeProfiles.AddAsync(profile);
+            await _context.SaveChangesAsync();
+
+            var toggleResult = await _service.ToggleAdminRoleAsync(profile.Id, selfUserId);
+
+            Assert.That(toggleResult.Success, Is.False);
+            Assert.That(toggleResult.ErrorMessage, Does.Contain("own Administrator role"));
+            Assert.That(
+                await _context.UserRoles.AnyAsync(ur => ur.UserId == selfUserId && ur.RoleId == adminRoleId),
+                Is.True);
+
+            var editModel = new EmployeeEditFormModel
+            {
+                Id = profile.Id,
+                UserId = selfUserId,
+                Email = "admin@aleko.bg",
+                FullName = "Aleko Ivanov",
+                Position = "Fleet Manager",
+                HourlyRate = 32.00m,
+                HireDate = new DateTime(2024, 3, 15),
+                Status = EmployeeAccountStatus.Active,
+                Role = "Employee"
+            };
+
+            var updateResult = await _service.UpdateAsync(editModel, selfUserId);
+
+            Assert.That(updateResult.Success, Is.False);
+            Assert.That(updateResult.ErrorMessage, Does.Contain("own Administrator role"));
         }
     }
 }

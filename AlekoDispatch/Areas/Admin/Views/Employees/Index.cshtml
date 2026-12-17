@@ -9,7 +9,8 @@
 
     bool hasActiveFilters =
         !string.IsNullOrWhiteSpace(Model.SearchTerm) ||
-        Model.Status.HasValue;
+        Model.Status.HasValue ||
+        !string.IsNullOrWhiteSpace(Model.Role);
 }
 
 @if (TempData["SuccessMessage"] != null)
@@ -32,7 +33,7 @@
     <div>
         <h1>Employees</h1>
         <p class="text-muted mb-0">
-            Manage operator profiles, hourly rates, and active dispatch access.
+            Manage operator profiles, system roles, hourly rates, and dispatch access.
         </p>
     </div>
 </div>
@@ -41,7 +42,7 @@
     <div class="card-body">
         <form asp-action="Index" method="get">
             <div class="row g-2 align-items-end">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label asp-for="SearchTerm" class="form-label">
                         Search Employee
                     </label>
@@ -60,6 +61,18 @@
                             asp-items="Html.GetEnumSelectList<EmployeeAccountStatus>()"
                             class="form-select">
                         <option value="">All Statuses</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label asp-for="Role" class="form-label">
+                        Role
+                    </label>
+
+                    <select asp-for="Role" class="form-select">
+                        <option value="">All Roles</option>
+                        <option value="Administrator">Administrator</option>
+                        <option value="Employee">Employee</option>
                     </select>
                 </div>
 
@@ -105,8 +118,8 @@ else
                 <tr>
                     <th>Employee</th>
                     <th>Position</th>
+                    <th class="text-nowrap">Role</th>
                     <th class="text-nowrap">Contact</th>
-                    <th class="text-nowrap">Hire Date</th>
                     <th class="text-end text-nowrap">Hourly Rate</th>
                     <th class="text-end">Hours (This Month)</th>
                     <th class="text-end">Earnings (This Month)</th>
@@ -118,6 +131,8 @@ else
             <tbody>
                 @foreach (var employee in Model.Employees)
                 {
+                    bool isSelf = !string.IsNullOrEmpty(Model.CurrentUserId) && employee.UserId == Model.CurrentUserId;
+                    bool isAdmin = employee.Role == "Administrator";
                     bool isCurrentlyActive = employee.Status == EmployeeAccountStatus.Active;
                     string actionLabel = employee.Status == EmployeeAccountStatus.PendingApproval
                         ? "Approve"
@@ -130,16 +145,29 @@ else
                                class="fw-semibold text-decoration-none">
                                 @employee.FullName
                             </a>
+                            @if (isSelf)
+                            {
+                                <span class="badge bg-light text-dark border ms-1">You</span>
+                            }
                             <div class="small text-muted">@employee.Email</div>
                         </td>
 
                         <td>@employee.Position</td>
 
                         <td class="text-nowrap">
-                            @(PhoneNumberFormatter.Normalize(employee.PhoneNumber) ?? "—")
+                            @if (isAdmin)
+                            {
+                                <span class="badge bg-primary">Administrator</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-light text-dark border">Employee</span>
+                            }
                         </td>
 
-                        <td class="text-nowrap">@employee.HireDate</td>
+                        <td class="text-nowrap">
+                            @(PhoneNumberFormatter.Normalize(employee.PhoneNumber) ?? "—")
+                        </td>
 
                         <td class="text-end text-nowrap">
                             @employee.HourlyRate.ToString("N2") EUR/h
@@ -184,12 +212,22 @@ else
                                     Edit
                                 </a>
 
-                                <button type="button"
-                                        class="btn btn-sm @(isCurrentlyActive ? "btn-outline-danger" : "btn-outline-success")"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#toggleStatusModal-@employee.Id">
-                                    @actionLabel
-                                </button>
+                                @if (!isSelf)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm @(isAdmin ? "btn-outline-secondary" : "btn-outline-dark")"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#toggleRoleModal-@employee.Id">
+                                        @(isAdmin ? "Demote" : "Make Admin")
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-sm @(isCurrentlyActive ? "btn-outline-danger" : "btn-outline-success")"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#toggleStatusModal-@employee.Id">
+                                        @actionLabel
+                                    </button>
+                                }
                             </div>
                         </td>
                     </tr>
@@ -200,10 +238,78 @@ else
 
     @foreach (var employee in Model.Employees)
     {
+        bool isSelf = !string.IsNullOrEmpty(Model.CurrentUserId) && employee.UserId == Model.CurrentUserId;
+        if (isSelf)
+        {
+            continue;
+        }
+
+        bool isAdmin = employee.Role == "Administrator";
         bool isCurrentlyActive = employee.Status == EmployeeAccountStatus.Active;
         string actionLabel = employee.Status == EmployeeAccountStatus.PendingApproval
             ? "Approve"
             : (isCurrentlyActive ? "Deactivate" : "Activate");
+
+        <div class="modal fade"
+             id="toggleRoleModal-@employee.Id"
+             tabindex="-1"
+             aria-labelledby="toggleRoleLabel-@employee.Id"
+             aria-hidden="true">
+
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"
+                            id="toggleRoleLabel-@employee.Id">
+                            @(isAdmin ? "Demote to Employee" : "Promote to Administrator")
+                        </h5>
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close">
+                        </button>
+                    </div>
+
+                    <div class="modal-body">
+                        @if (isAdmin)
+                        {
+                            <p class="mb-0">
+                                Are you sure you want to remove <strong>Administrator</strong> privileges from
+                                <strong>@employee.FullName</strong> and set their role to <strong>Employee</strong>?
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="mb-0">
+                                Are you sure you want to promote <strong>@employee.FullName</strong> to
+                                <strong>Administrator</strong>? They will gain full CRUD access over work sites, machinery, maintenance, and employee accounts.
+                            </p>
+                        }
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <form asp-action="ToggleRole"
+                              asp-route-id="@employee.Id"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <button type="submit"
+                                    class="btn @(isAdmin ? "btn-warning" : "btn-primary")">
+                                @(isAdmin ? "Demote to Employee" : "Promote to Admin")
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <div class="modal fade"
              id="toggleStatusModal-@employee.Id"

@@ -1,4 +1,5 @@
-﻿using AlekoDispatch.Data.Enums;
+﻿using System.Security.Claims;
+using AlekoDispatch.Data.Enums;
 using AlekoDispatch.Services;
 using AlekoDispatch.ViewModels.Employees;
 using Microsoft.AspNetCore.Authorization;
@@ -21,9 +22,11 @@ namespace AlekoDispatch.Areas.Admin.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
-            [FromQuery] EmployeeAccountStatus? status)
+            [FromQuery] EmployeeAccountStatus? status,
+            [FromQuery] string? role)
         {
-            var model = await _employeeService.GetAllAdminAsync(searchTerm, status);
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var model = await _employeeService.GetAllAdminAsync(searchTerm, status, role, currentUserId);
             return View(model);
         }
 
@@ -50,6 +53,7 @@ namespace AlekoDispatch.Areas.Admin.Controllers
                 return NotFound();
             }
 
+            ViewBag.IsSelf = model.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier);
             return View(model);
         }
 
@@ -63,14 +67,23 @@ namespace AlekoDispatch.Areas.Admin.Controllers
                 return BadRequest();
             }
 
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            ViewBag.IsSelf = model.UserId == currentUserId;
+
             if (!ModelState.IsValid)
             {
                 return View(model);
             }
 
-            var updated = await _employeeService.UpdateAsync(model);
-            if (!updated)
+            var (success, errorMessage) = await _employeeService.UpdateAsync(model, currentUserId);
+            if (!success)
             {
+                if (!string.IsNullOrEmpty(errorMessage))
+                {
+                    ModelState.AddModelError(string.Empty, errorMessage);
+                    return View(model);
+                }
+
                 return NotFound();
             }
 
@@ -90,6 +103,24 @@ namespace AlekoDispatch.Areas.Admin.Controllers
             }
 
             TempData["SuccessMessage"] = "Employee status updated successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        // POST: /Admin/Employees/ToggleRole/{id}
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ToggleRole(int id)
+        {
+            var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var (success, errorMessage) = await _employeeService.ToggleAdminRoleAsync(id, currentUserId);
+
+            if (!success)
+            {
+                TempData["ErrorMessage"] = errorMessage ?? "Unable to update employee role.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            TempData["SuccessMessage"] = "Employee role updated successfully.";
             return RedirectToAction(nameof(Index));
         }
     }

@@ -18,10 +18,15 @@ namespace AlekoDispatch.Services
         Task<IEnumerable<SelectListItem>> GetActiveEmployeesSelectListAsync();
 
         // Admin operations
-        Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, EmployeeAccountStatus? status = null);
+        Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(
+            string? searchTerm = null,
+            EmployeeAccountStatus? status = null,
+            string? role = null,
+            string? currentUserId = null);
         Task<EmployeeDetailsViewModel?> GetDetailsAdminAsync(int id);
         Task<EmployeeEditFormModel?> GetForEditAsync(int id);
-        Task<bool> UpdateAsync(EmployeeEditFormModel model);
+        Task<(bool Success, string? ErrorMessage)> UpdateAsync(EmployeeEditFormModel model, string? currentUserId = null);
         Task<bool> ToggleActiveStatusAsync(int id);
+        Task<(bool Success, string? ErrorMessage)> ToggleAdminRoleAsync(int id, string? currentUserId);
     }
 }

@@ -8,6 +8,8 @@ namespace AlekoDispatch.ViewModels.Employees
     {
         public int Id { get; set; }
 
+        public string UserId { get; set; } = string.Empty;
+
         public string Email { get; set; } = string.Empty;
 
         [Required]
@@ -46,5 +48,9 @@ namespace AlekoDispatch.ViewModels.Employees
 
         [Display(Name = "Account Status")]
         public EmployeeAccountStatus Status { get; set; }
+
+        [Required]
+        [Display(Name = "System Role")]
+        public string Role { get; set; } = "Employee";
     }
 }

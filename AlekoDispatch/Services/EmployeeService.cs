@@ -28,12 +28,13 @@ namespace AlekoDispatch.Services
 
         public async Task<EmployeeProfileViewModel?> GetProfileByUserIdAsync(string userId)
         {
-            return await _context.EmployeeProfiles
+            var profile = await _context.EmployeeProfiles
                 .AsNoTracking()
                 .Where(e => e.UserId == userId)
                 .Select(e => new EmployeeProfileViewModel
                 {
                     Id = e.Id,
+                    UserId = e.UserId,
                     FullName = e.FullName,
                     Position = e.Position,
                     PhoneNumber = e.PhoneNumber,
@@ -45,6 +46,13 @@ namespace AlekoDispatch.Services
                     TotalEarnings = (e.WorkLogs.Sum(w => (decimal?)w.HoursWorked) ?? 0m) * e.HourlyRate
                 })
                 .FirstOrDefaultAsync();
+
+            if (profile != null)
+            {
+                profile.Role = await ResolveUserRoleAsync(profile.UserId);
+            }
+
+            return profile;
         }
 
         public async Task<EmployeeMyHoursViewModel?> GetMyHoursAsync(
@@ -142,7 +150,11 @@ namespace AlekoDispatch.Services
                 .ToListAsync();
         }
 
-        public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(string? searchTerm = null, EmployeeAccountStatus? status = null)
+        public async Task<EmployeeAdminQueryViewModel> GetAllAdminAsync(
+            string? searchTerm = null,
+            EmployeeAccountStatus? status = null,
+            string? role = null,
+            string? currentUserId = null)
         {
             int currentYear = DateTime.Today.Year;
             int currentMonth = DateTime.Today.Month;
@@ -171,6 +183,7 @@ namespace AlekoDispatch.Services
                 .Select(e => new EmployeeProfileViewModel
                 {
                     Id = e.Id,
+                    UserId = e.UserId,
                     FullName = e.FullName,
                     Position = e.Position,
                     PhoneNumber = e.PhoneNumber,
@@ -189,10 +202,36 @@ namespace AlekoDispatch.Services
                 })
                 .ToListAsync();
 
+            var adminRoleId = await _context.Roles
+                .Where(r => r.Name == "Administrator")
+                .Select(r => r.Id)
+                .FirstOrDefaultAsync();
+
+            var adminUserIds = adminRoleId == null
+                ? new HashSet<string>()
+                : (await _context.UserRoles
+                    .Where(ur => ur.RoleId == adminRoleId)
+                    .Select(ur => ur.UserId)
+                    .ToListAsync()).ToHashSet();
+
+            foreach (var emp in employees)
+            {
+                emp.Role = adminUserIds.Contains(emp.UserId) ? "Administrator" : "Employee";
+            }
+
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                employees = employees
+                    .Where(e => string.Equals(e.Role, role.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+
             return new EmployeeAdminQueryViewModel
             {
                 SearchTerm = searchTerm,
                 Status = status,
+                Role = role,
+                CurrentUserId = currentUserId,
                 Employees = employees
             };
         }
@@ -202,7 +241,7 @@ namespace AlekoDispatch.Services
             int currentYear = DateTime.Today.Year;
             int currentMonth = DateTime.Today.Month;
 
-            return await _context.EmployeeProfiles
+            var details = await _context.EmployeeProfiles
                 .AsNoTracking()
                 .Where(e => e.Id == id)
                 .Select(e => new EmployeeDetailsViewModel
@@ -210,6 +249,7 @@ namespace AlekoDispatch.Services
                     Profile = new EmployeeProfileViewModel
                     {
                         Id = e.Id,
+                        UserId = e.UserId,
                         FullName = e.FullName,
                         Position = e.Position,
                         PhoneNumber = e.PhoneNumber,
@@ -248,16 +288,24 @@ namespace AlekoDispatch.Services
                         .ToList()
                 })
                 .FirstOrDefaultAsync();
+
+            if (details != null)
+            {
+                details.Profile.Role = await ResolveUserRoleAsync(details.Profile.UserId);
+            }
+
+            return details;
         }
 
         public async Task<EmployeeEditFormModel?> GetForEditAsync(int id)
         {
-            return await _context.EmployeeProfiles
+            var formModel = await _context.EmployeeProfiles
                 .AsNoTracking()
                 .Where(e => e.Id == id)
                 .Select(e => new EmployeeEditFormModel
                 {
                     Id = e.Id,
+                    UserId = e.UserId,
                     Email = e.User.Email ?? string.Empty,
                     FullName = e.FullName,
                     Position = e.Position,
@@ -267,9 +315,18 @@ namespace AlekoDispatch.Services
                     Status = e.Status
                 })
                 .FirstOrDefaultAsync();
+
+            if (formModel != null)
+            {
+                formModel.Role = await ResolveUserRoleAsync(formModel.UserId);
+            }
+
+            return formModel;
         }
 
-        public async Task<bool> UpdateAsync(EmployeeEditFormModel model)
+        public async Task<(bool Success, string? ErrorMessage)> UpdateAsync(
+            EmployeeEditFormModel model,
+            string? currentUserId = null)
         {
             var employee = await _context.EmployeeProfiles
                 .Include(e => e.User)
@@ -277,7 +334,23 @@ namespace AlekoDispatch.Services
 
             if (employee == null)
             {
-                return false;
+                return (false, "Employee profile not found.");
+            }
+
+            string targetRole = model.Role == "Administrator" ? "Administrator" : "Employee";
+
+            // Self-demotion & self-deactivation protection
+            if (!string.IsNullOrEmpty(currentUserId) && employee.UserId == currentUserId)
+            {
+                if (targetRole != "Administrator")
+                {
+                    return (false, "You cannot remove your own Administrator role.");
+                }
+
+                if (model.Status != EmployeeAccountStatus.Active)
+                {
+                    return (false, "You cannot deactivate your own active administrator account.");
+                }
             }
 
             bool statusChanged = employee.Status != model.Status;
@@ -289,13 +362,18 @@ namespace AlekoDispatch.Services
             employee.HireDate = model.HireDate;
             employee.Status = model.Status;
 
-            if (statusChanged && employee.User != null)
+            if (employee.User != null)
             {
-                SyncUserLockoutState(employee.User, employee.Status);
+                if (statusChanged)
+                {
+                    SyncUserLockoutState(employee.User, employee.Status);
+                }
+
+                await ApplyUserRoleAsync(employee.User, targetRole);
             }
 
             await _context.SaveChangesAsync();
-            return true;
+            return (true, null);
         }
 
         public async Task<bool> ToggleActiveStatusAsync(int id)
@@ -320,6 +398,82 @@ namespace AlekoDispatch.Services
 
             await _context.SaveChangesAsync();
             return true;
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> ToggleAdminRoleAsync(int id, string? currentUserId)
+        {
+            var employee = await _context.EmployeeProfiles
+                .Include(e => e.User)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
+            if (employee == null || employee.User == null)
+            {
+                return (false, "Employee profile not found.");
+            }
+
+            bool isCurrentlyAdmin = await IsUserInRoleAsync(employee.UserId, "Administrator");
+
+            if (isCurrentlyAdmin && !string.IsNullOrEmpty(currentUserId) && employee.UserId == currentUserId)
+            {
+                return (false, "You cannot remove your own Administrator role.");
+            }
+
+            string targetRole = isCurrentlyAdmin ? "Employee" : "Administrator";
+            await ApplyUserRoleAsync(employee.User, targetRole);
+            await _context.SaveChangesAsync();
+
+            return (true, null);
+        }
+
+        private async Task<string> ResolveUserRoleAsync(string userId)
+        {
+            return await IsUserInRoleAsync(userId, "Administrator")
+                ? "Administrator"
+                : "Employee";
+        }
+
+        private async Task<bool> IsUserInRoleAsync(string userId, string roleName)
+        {
+            return await (from ur in _context.UserRoles
+                          join r in _context.Roles on ur.RoleId equals r.Id
+                          where ur.UserId == userId && r.Name == roleName
+                          select ur).AnyAsync();
+        }
+
+        private async Task ApplyUserRoleAsync(IdentityUser user, string targetRole)
+        {
+            var roles = await _context.Roles
+                .Where(r => r.Name == "Administrator" || r.Name == "Employee")
+                .ToListAsync();
+
+            var adminRole = roles.FirstOrDefault(r => r.Name == "Administrator");
+            var employeeRole = roles.FirstOrDefault(r => r.Name == "Employee");
+
+            if (adminRole == null || employeeRole == null)
+            {
+                return;
+            }
+
+            var existingLinks = await _context.UserRoles
+                .Where(ur => ur.UserId == user.Id &&
+                             (ur.RoleId == adminRole.Id || ur.RoleId == employeeRole.Id))
+                .ToListAsync();
+
+            string desiredRoleId = targetRole == "Administrator" ? adminRole.Id : employeeRole.Id;
+
+            if (existingLinks.Count == 1 && existingLinks[0].RoleId == desiredRoleId)
+            {
+                return;
+            }
+
+            _context.UserRoles.RemoveRange(existingLinks);
+            await _context.UserRoles.AddAsync(new IdentityUserRole<string>
+            {
+                UserId = user.Id,
+                RoleId = desiredRoleId
+            });
+
+            user.SecurityStamp = Guid.NewGuid().ToString();
         }
 
         private static void SyncUserLockoutState(IdentityUser user, EmployeeAccountStatus status)

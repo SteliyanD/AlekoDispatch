@@ -25,6 +25,15 @@
                 break;
         }
 
+        @if (Model.Profile.Role == "Administrator")
+        {
+            <span class="badge bg-primary ms-1">Administrator</span>
+        }
+        else
+        {
+            <span class="badge bg-light text-dark border ms-1">Employee</span>
+        }
+
         <p class="text-muted mt-2 mb-0">
             @Model.Profile.Position | @Model.Profile.Email
         </p>
