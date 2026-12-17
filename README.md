@@ -110,7 +110,17 @@ From the solution root directory (`AlekoDispatch/`), restore the required NuGet 
 dotnet restore
 ```
 
-### 4. Run the Application
+### 4. Run Unit Tests
+
+From the solution root directory (`AlekoDispatch/`), run the NUnit test suite to verify the application builds and passes before launching the server:
+
+```bash
+dotnet test
+```
+
+The test project (`AlekoDispatch.Tests`) executes 30 isolated unit tests across `WorkSiteService`, `HeavyMachineService`, `MaintenanceService`, `DailyWorkLogService`, `EmployeeService`, and `DashboardService` using EF Core InMemory databases—no SQL Server connection is required.
+
+### 5. Run the Application
 
 Start the application using:
 
@@ -119,16 +129,6 @@ dotnet run --project AlekoDispatch
 ```
 
 Alternatively, open `AlekoDispatch.slnx` in Visual Studio and run the project using the **Start** button.
-
-### 5. Running Unit Tests
-
-From the solution root directory (`AlekoDispatch/`), run the NUnit test suite:
-
-```bash
-dotnet test
-```
-
-The test project (`AlekoDispatch.Tests`) executes 30 isolated unit tests across `WorkSiteService`, `HeavyMachineService`, `MaintenanceService`, `DailyWorkLogService`, `EmployeeService`, and `DashboardService` using EF Core InMemory databases.
 
 ### 6. Database Initialization
 
