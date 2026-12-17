@@ -19,13 +19,14 @@
 
 - **Employee Payroll & Administration (`MyHours` & `Areas/Admin`):**
   - *Operator Self-Service (`DailyWorkLogs/MyHours`):* Authenticated employees can review their profile, hourly rate, monthly vs. all-time hours worked, and calculated earnings filtered by month, year, or work site.
-  - *Admin Employee Management (`/Admin/Employees`):* Dedicated `Administrator` area for managing operator profiles, updating hourly rates, activating/deactivating dispatch access, and inspecting individual employee shift histories and payroll totals (`/Admin/Employees/Details/{id}`).
+  - *Admin Employee Management (`/Admin/Employees`):* Dedicated `Administrator` area for managing operator profiles, updating hourly rates, handling the 3-status `EmployeeAccountStatus` approval workflow (pending approval, active, deactivated), promoting/demoting employee roles (with self-demotion protection), and inspecting individual employee shift histories and payroll totals (`/Admin/Employees/Details/{id}`).
 
 - **Mobile-Responsive Interface:** Adapts navigation and dense operational tables for small viewports (`< 768px`), placing account controls at the top of the collapsed mobile menu and transforming data tables into full-content 2-column grid cards with zero hidden columns or horizontal scrolling.
 
 - **Role-Based Authorization & Security:**
   - **`Administrator`:** Full CRUD on work sites, machinery, and maintenance records; create/delete daily work logs; full access to `/Admin/Employees` management.
   - **`Employee`:** Read access to the dashboard, sites, fleet, and maintenance; submitting new daily work logs; viewing personal hours and earnings.
+  - **Custom Identity & Account Lifecycle:** Custom `Login` and `Register` pages with automatic `EmployeeProfile` provisioning, duplicate-email validation, normalized phone number formatting (`PhoneNumberFormatter`), a 3-status approval workflow (`EmployeeAccountStatus`), and immediate Identity lockout enforcement when an administrator deactivates an operator.
   - **Defense-in-Depth:** Mandatory `[Authorize]` policies, `[ValidateAntiForgeryToken]` on all `POST` actions, Razor automatic HTML encoding, and custom `404`, `403`, and `500` error views (with diagnostic trace IDs shown only on server errors).
 
 - **Resilience & Auto-Seeding:** Idempotent `DbInitializer` that applies pending migrations and seeds roles, test users, employee profiles, maintenance logs, and initial dispatch records on startup.
@@ -49,11 +50,11 @@ AlekoDispatch/
 ├── AlekoDispatch/
 │   ├── Areas/
 │   │   ├── Admin/              # Administrator-only Employees controller & views
-│   │   └── Identity/           # ASP.NET Core Identity Razor Pages
-│   ├── Common/                 # ValidationConstants
+│   │   └── Identity/           # Custom Login & Register ASP.NET Core Identity Razor Pages
+│   ├── Common/                 # ValidationConstants & PhoneNumberFormatter
 │   ├── Controllers/            # Home, WorkSites, HeavyMachines, Maintenance, DailyWorkLogs
 │   ├── Data/
-│   │   ├── Enums/              # MachineType, WorkSiteStatus
+│   │   ├── Enums/              # MachineType, WorkSiteStatus, EmployeeAccountStatus
 │   │   ├── Migrations/         # EF Core migrations
 │   │   ├── Models/             # WorkSite, HeavyMachine, DailyWorkLog, MaintenanceRecord, EmployeeProfile
 │   │   ├── ApplicationDbContext.cs
@@ -65,7 +66,7 @@ AlekoDispatch/
 │   ├── appsettings.json
 │   └── Program.cs
 └── AlekoDispatch.Tests/
-    └── Services/               # 27 NUnit unit tests covering all 6 application services
+    └── Services/               # 30 NUnit unit tests covering all 6 application services
 ```
 
 ## Getting Started
@@ -103,13 +104,7 @@ Make sure your SQL Server instance is running and accessible.
 
 ### 3. Restore Dependencies
 
-Navigate to the project directory containing `AlekoDispatch.csproj`:
-
-```bash
-cd AlekoDispatch
-```
-
-Restore the required NuGet packages:
+From the solution root directory (`AlekoDispatch/`), restore the required NuGet packages:
 
 ```bash
 dotnet restore
@@ -120,7 +115,7 @@ dotnet restore
 Start the application using:
 
 ```bash
-dotnet run
+dotnet run --project AlekoDispatch
 ```
 
 Alternatively, open `AlekoDispatch.slnx` in Visual Studio and run the project using the **Start** button.
@@ -133,7 +128,7 @@ From the solution root directory (`AlekoDispatch/`), run the NUnit test suite:
 dotnet test
 ```
 
-The test project (`AlekoDispatch.Tests`) executes 27 isolated unit tests across `WorkSiteService`, `HeavyMachineService`, `MaintenanceService`, `DailyWorkLogService`, `EmployeeService`, and `DashboardService` using EF Core InMemory databases.
+The test project (`AlekoDispatch.Tests`) executes 30 isolated unit tests across `WorkSiteService`, `HeavyMachineService`, `MaintenanceService`, `DailyWorkLogService`, `EmployeeService`, and `DashboardService` using EF Core InMemory databases.
 
 ### 6. Database Initialization
 
@@ -152,7 +147,7 @@ Once the application has started, open the local URL displayed in the terminal o
 
 | Role | Email | Password | Permissions |
 | ----- | ----- | ----- | ----- |
-| **Administrator** | `admin@aleko.bg` | `Admin123!` | Full CRUD on work sites, machinery & maintenance; create/delete daily work logs; manage employee profiles & payroll (`/Admin/Employees`) |
+| **Administrator** | `admin@aleko.bg` | `Admin123!` | Full CRUD on work sites, machinery & maintenance; create/delete daily work logs; manage employee profiles, roles & payroll (`/Admin/Employees`) |
 | **Employee** | `employee@aleko.bg` | `Employee123!` | View dashboard, work sites, fleet & maintenance; submit new daily work logs; view personal hours & earnings (`My Hours`) |
 
 > **Note:** The default accounts and credentials are defined in `DbInitializer.cs`. Review and change them before deploying the application to a production environment.
