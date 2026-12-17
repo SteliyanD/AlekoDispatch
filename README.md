@@ -10,7 +10,7 @@
 
 - **Heavy Machinery Fleet (`HeavyMachines`):** Full CRUD inventory across six equipment categories (`Excavator`, `Bulldozer`, `DumpTruck`, `HydraulicHammer`, `WheelLoader`, `Crusher`) with search, category/status filtering, accumulated engine hours, and complete service history on each machine's details page.
 
-- **Fleet Maintenance Ledger (`Maintenance`):** Tracks preventative maintenance and repairs (service date, machine, technician/workshop, description, engine hours at service, and cost in EUR) with total fleet spend aggregation, machine/keyword filtering, and pagination.
+- **Fleet Maintenance Ledger (`Maintenance`):** Tracks preventative maintenance and repairs (service date, machine, technician/workshop, description, engine hours at service, and cost in EUR) with total fleet spend aggregation, machine/keyword filtering, pagination, and record creation from either the main index (via machine dropdown) or directly from a machine's details page.
 
 - **Daily Work Logs & Automated Telemetry (`DailyWorkLogs`):** Tracks shift date, linked employee profile, hours worked, fuel consumed (L), debris hauled (tons), and notes with multi-criteria filtering and server-side pagination (10 records/page).
   - *Immutable Log Integrity:* Intentionally omits an edit/update action (supporting create, read, and delete only) so an administrator cannot alter the hours an employee has already logged.
