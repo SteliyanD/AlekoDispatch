@@ -30,10 +30,10 @@ namespace AlekoDispatch.Controllers
             return View(model);
         }
 
-        // GET: /Maintenance/Create?machineId=1
+        // GET: /Maintenance/Create or /Maintenance/Create?machineId=1
         [HttpGet]
         [Authorize(Roles = "Administrator")]
-        public async Task<IActionResult> Create(int machineId)
+        public async Task<IActionResult> Create(int? machineId = null)
         {
             var model = await _maintenanceService.GetCreateFormAsync(machineId);
             if (model == null)
@@ -52,6 +52,7 @@ namespace AlekoDispatch.Controllers
         {
             if (!ModelState.IsValid)
             {
+                model.Machines = await _maintenanceService.GetMachinesSelectListAsync();
                 return View(model);
             }
 

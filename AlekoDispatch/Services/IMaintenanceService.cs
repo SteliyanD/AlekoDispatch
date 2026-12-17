@@ -1,4 +1,5 @@
 ﻿using AlekoDispatch.ViewModels.Maintenance;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace AlekoDispatch.Services
 {
@@ -10,7 +11,9 @@ namespace AlekoDispatch.Services
             int currentPage = 1,
             int pageSize = 10);
 
-        Task<MaintenanceRecordFormModel?> GetCreateFormAsync(int machineId);
+        Task<MaintenanceRecordFormModel?> GetCreateFormAsync(int? machineId = null);
+
+        Task<IEnumerable<SelectListItem>> GetMachinesSelectListAsync();
 
         Task<bool> CreateAsync(MaintenanceRecordFormModel model);
 

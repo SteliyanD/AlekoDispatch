@@ -1,4 +1,5 @@
 using AlekoDispatch.Common;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using System.ComponentModel.DataAnnotations;
 
 namespace AlekoDispatch.ViewModels.Maintenance
@@ -6,9 +7,12 @@ namespace AlekoDispatch.ViewModels.Maintenance
     public class MaintenanceRecordFormModel
     {
         [Required]
+        [Display(Name = "Machine")]
         public int HeavyMachineId { get; set; }
 
         public string? MachineDisplayName { get; set; }
+
+        public IEnumerable<SelectListItem> Machines { get; set; } = new List<SelectListItem>();
 
         [Required]
         [DataType(DataType.Date)]

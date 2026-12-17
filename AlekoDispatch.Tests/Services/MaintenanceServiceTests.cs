@@ -118,7 +118,7 @@ namespace AlekoDispatch.Tests.Services
         }
 
         [Test]
-        public async Task GetCreateFormAsync_ReturnsPrefilledModelForValidMachine_AndNullWhenMissing()
+        public async Task GetCreateFormAsync_ReturnsPrefilledModelForValidMachine_EmptyWithListWhenNull_AndNullWhenMissing()
         {
             await _context.HeavyMachines.AddAsync(new HeavyMachine
             {
@@ -131,13 +131,21 @@ namespace AlekoDispatch.Tests.Services
             await _context.SaveChangesAsync();
 
             var validForm = await _service.GetCreateFormAsync(1);
+            var generalForm = await _service.GetCreateFormAsync(null);
             var missingForm = await _service.GetCreateFormAsync(404);
 
             Assert.That(missingForm, Is.Null);
+
             Assert.That(validForm, Is.Not.Null);
             Assert.That(validForm!.HeavyMachineId, Is.EqualTo(1));
             Assert.That(validForm.MachineDisplayName, Is.EqualTo("Komatsu PC210LC [EH-105]"));
             Assert.That(validForm.EngineHoursAtService, Is.EqualTo(5120.5));
+            Assert.That(validForm.Machines.Count(), Is.EqualTo(1));
+
+            Assert.That(generalForm, Is.Not.Null);
+            Assert.That(generalForm!.HeavyMachineId, Is.EqualTo(0));
+            Assert.That(generalForm.MachineDisplayName, Is.Null);
+            Assert.That(generalForm.Machines.Count(), Is.EqualTo(1));
         }
 
         [Test]

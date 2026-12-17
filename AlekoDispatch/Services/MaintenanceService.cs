@@ -83,15 +83,7 @@ namespace AlekoDispatch.Services
                 })
                 .ToListAsync();
 
-            var machines = await _context.HeavyMachines
-                .AsNoTracking()
-                .OrderBy(m => m.Model)
-                .Select(m => new SelectListItem
-                {
-                    Value = m.Id.ToString(),
-                    Text = $"{m.Model} ({m.InventoryNumber})"
-                })
-                .ToListAsync();
+            var machines = await GetMachinesSelectListAsync();
 
             return new MaintenanceQueryViewModel
             {
@@ -106,11 +98,35 @@ namespace AlekoDispatch.Services
             };
         }
 
-        public async Task<MaintenanceRecordFormModel?> GetCreateFormAsync(int machineId)
+        public async Task<IEnumerable<SelectListItem>> GetMachinesSelectListAsync()
         {
+            return await _context.HeavyMachines
+                .AsNoTracking()
+                .OrderBy(m => m.Model)
+                .Select(m => new SelectListItem
+                {
+                    Value = m.Id.ToString(),
+                    Text = $"{m.Model} ({m.InventoryNumber})"
+                })
+                .ToListAsync();
+        }
+
+        public async Task<MaintenanceRecordFormModel?> GetCreateFormAsync(int? machineId = null)
+        {
+            var machines = await GetMachinesSelectListAsync();
+
+            if (!machineId.HasValue)
+            {
+                return new MaintenanceRecordFormModel
+                {
+                    MaintenanceDate = DateTime.Today,
+                    Machines = machines
+                };
+            }
+
             var machine = await _context.HeavyMachines
                 .AsNoTracking()
-                .FirstOrDefaultAsync(m => m.Id == machineId);
+                .FirstOrDefaultAsync(m => m.Id == machineId.Value);
 
             if (machine == null)
             {
@@ -122,7 +138,8 @@ namespace AlekoDispatch.Services
                 HeavyMachineId = machine.Id,
                 MachineDisplayName = $"{machine.Model} [{machine.InventoryNumber}]",
                 MaintenanceDate = DateTime.Today,
-                EngineHoursAtService = machine.CurrentEngineHours
+                EngineHoursAtService = machine.CurrentEngineHours,
+                Machines = machines
             };
         }
 

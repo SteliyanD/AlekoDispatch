@@ -3,6 +3,7 @@
 
 @{
     ViewData["Title"] = "Log Maintenance Record";
+    bool hasPreselectedMachine = !string.IsNullOrEmpty(Model.MachineDisplayName);
 }
 
 <div class="row justify-content-center">
@@ -10,7 +11,7 @@
         <div class="card">
             <div class="card-header">
                 <h4 class="mb-0">Log Service / Maintenance</h4>
-                @if (!string.IsNullOrEmpty(Model.MachineDisplayName))
+                @if (hasPreselectedMachine)
                 {
                     <small class="text-muted">Machine: @Model.MachineDisplayName</small>
                 }
@@ -18,9 +19,25 @@
 
             <div class="card-body">
                 <form asp-action="Create" method="post">
-                    <input type="hidden" asp-for="HeavyMachineId" />
                     <input type="hidden" asp-for="MachineDisplayName" />
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    @if (hasPreselectedMachine)
+                    {
+                        <input type="hidden" asp-for="HeavyMachineId" />
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            <label asp-for="HeavyMachineId" class="form-label"></label>
+                            <select asp-for="HeavyMachineId"
+                                    asp-items="Model.Machines"
+                                    class="form-select">
+                                <option value="">-- Select Machine --</option>
+                            </select>
+                            <span asp-validation-for="HeavyMachineId" class="text-danger"></span>
+                        </div>
+                    }
 
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
@@ -57,12 +74,21 @@
                     </div>
 
                     <div class="d-flex justify-content-between">
-                        <a asp-controller="HeavyMachines"
-                           asp-action="Details"
-                           asp-route-id="@Model.HeavyMachineId"
-                           class="btn btn-outline-secondary">
-                            Cancel
-                        </a>
+                        @if (hasPreselectedMachine)
+                        {
+                            <a asp-controller="HeavyMachines"
+                               asp-action="Details"
+                               asp-route-id="@Model.HeavyMachineId"
+                               class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        }
 
                         <button type="submit" class="btn btn-primary">
                             Save Maintenance Record
