@@ -21,9 +21,10 @@ namespace AlekoDispatch.Controllers
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
             [FromQuery] WorkSiteStatus? status,
-            [FromQuery] string sortOrder = "date_desc")
+            [FromQuery] string sortOrder = "date_desc",
+            [FromQuery] int currentPage = 1)
         {
-            var model = await _workSiteService.GetAllAsync(searchTerm, status, sortOrder);
+            var model = await _workSiteService.GetAllAsync(searchTerm, status, sortOrder, currentPage);
             return View(model);
         }
 

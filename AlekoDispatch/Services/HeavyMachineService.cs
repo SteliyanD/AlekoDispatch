@@ -19,8 +19,13 @@ namespace AlekoDispatch.Services
         public async Task<HeavyMachineQueryViewModel> GetAllAsync(
             string? searchTerm = null,
             MachineType? category = null,
-            bool? isOperational = null)
+            bool? isOperational = null,
+            int currentPage = 1,
+            int pageSize = 10)
         {
+            if (currentPage < 1) currentPage = 1;
+            if (pageSize < 1) pageSize = 10;
+
             var query = _context.HeavyMachines
                 .AsNoTracking()
                 .AsQueryable();
@@ -44,8 +49,14 @@ namespace AlekoDispatch.Services
                 query = query.Where(m => m.IsOperational == isOperational.Value);
             }
 
+            int totalMachines = await query.CountAsync();
+            int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalMachines / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
             var machines = await query
                 .OrderBy(m => m.Model)
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
                 .Select(m => new HeavyMachineIndexViewModel
                 {
                     Id = m.Id,
@@ -64,6 +75,9 @@ namespace AlekoDispatch.Services
                 SearchTerm = searchTerm,
                 Category = category,
                 IsOperational = isOperational,
+                CurrentPage = currentPage,
+                PageSize = pageSize,
+                TotalMachines = totalMachines,
                 Machines = machines
             };
         }

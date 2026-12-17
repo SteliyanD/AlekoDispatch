@@ -9,7 +9,9 @@ namespace AlekoDispatch.Services
         Task<HeavyMachineQueryViewModel> GetAllAsync(
             string? searchTerm = null,
             MachineType? category = null,
-            bool? isOperational = null);
+            bool? isOperational = null,
+            int currentPage = 1,
+            int pageSize = 10);
 
         Task<HeavyMachineDetailsViewModel?> GetDetailsByIdAsync(int id);
 

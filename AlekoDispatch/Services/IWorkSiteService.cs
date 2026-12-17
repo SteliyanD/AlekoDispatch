@@ -8,7 +8,9 @@ namespace AlekoDispatch.Services
         Task<WorkSiteQueryViewModel> GetAllAsync(
             string? searchTerm = null,
             WorkSiteStatus? status = null,
-            string sortOrder = "date_desc");
+            string sortOrder = "date_desc",
+            int currentPage = 1,
+            int pageSize = 10);
         Task<WorkSiteDetailsViewModel?> GetDetailsByIdAsync(int id);
         Task<WorkSiteFormModel?> GetForEditByIdAsync(int id);
         Task CreateAsync(WorkSiteFormModel model);

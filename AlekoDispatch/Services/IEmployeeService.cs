@@ -22,7 +22,9 @@ namespace AlekoDispatch.Services
             string? searchTerm = null,
             EmployeeAccountStatus? status = null,
             string? role = null,
-            string? currentUserId = null);
+            string? currentUserId = null,
+            int currentPage = 1,
+            int pageSize = 10);
         Task<EmployeeDetailsViewModel?> GetDetailsAdminAsync(int id);
         Task<EmployeeEditFormModel?> GetForEditAsync(int id);
         Task<(bool Success, string? ErrorMessage)> UpdateAsync(EmployeeEditFormModel model, string? currentUserId = null);

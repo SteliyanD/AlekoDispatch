@@ -23,10 +23,11 @@ namespace AlekoDispatch.Areas.Admin.Controllers
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
             [FromQuery] EmployeeAccountStatus? status,
-            [FromQuery] string? role)
+            [FromQuery] string? role,
+            [FromQuery] int currentPage = 1)
         {
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var model = await _employeeService.GetAllAdminAsync(searchTerm, status, role, currentUserId);
+            var model = await _employeeService.GetAllAdminAsync(searchTerm, status, role, currentUserId, currentPage);
             return View(model);
         }
 

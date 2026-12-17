@@ -154,8 +154,13 @@ namespace AlekoDispatch.Services
             string? searchTerm = null,
             EmployeeAccountStatus? status = null,
             string? role = null,
-            string? currentUserId = null)
+            string? currentUserId = null,
+            int currentPage = 1,
+            int pageSize = 10)
         {
+            if (currentPage < 1) currentPage = 1;
+            if (pageSize < 1) pageSize = 10;
+
             int currentYear = DateTime.Today.Year;
             int currentMonth = DateTime.Today.Month;
 
@@ -226,12 +231,24 @@ namespace AlekoDispatch.Services
                     .ToList();
             }
 
+            int totalEmployees = employees.Count;
+            int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalEmployees / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            employees = employees
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
             return new EmployeeAdminQueryViewModel
             {
                 SearchTerm = searchTerm,
                 Status = status,
                 Role = role,
                 CurrentUserId = currentUserId,
+                CurrentPage = currentPage,
+                PageSize = pageSize,
+                TotalEmployees = totalEmployees,
                 Employees = employees
             };
         }

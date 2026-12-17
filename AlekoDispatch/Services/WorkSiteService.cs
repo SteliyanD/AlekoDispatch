@@ -18,8 +18,13 @@ namespace AlekoDispatch.Services
         public async Task<WorkSiteQueryViewModel> GetAllAsync(
             string? searchTerm = null,
             WorkSiteStatus? status = null,
-            string sortOrder = "date_desc")
+            string sortOrder = "date_desc",
+            int currentPage = 1,
+            int pageSize = 10)
         {
+            if (currentPage < 1) currentPage = 1;
+            if (pageSize < 1) pageSize = 10;
+
             var query = _context.WorkSites
                 .AsNoTracking()
                 .AsQueryable();
@@ -37,6 +42,10 @@ namespace AlekoDispatch.Services
                 query = query.Where(s => s.Status == status.Value);
             }
 
+            int totalSites = await query.CountAsync();
+            int totalPages = Math.Max(1, (int)Math.Ceiling((double)totalSites / pageSize));
+            if (currentPage > totalPages) currentPage = totalPages;
+
             query = sortOrder switch
             {
                 "date_asc" => query.OrderBy(s => s.StartDate).ThenBy(s => s.Id),
@@ -45,6 +54,8 @@ namespace AlekoDispatch.Services
             };
 
             var workSites = await query
+                .Skip((currentPage - 1) * pageSize)
+                .Take(pageSize)
                 .Select(s => new WorkSiteIndexViewModel
                 {
                     Id = s.Id,
@@ -68,6 +79,9 @@ namespace AlekoDispatch.Services
                 SearchTerm = searchTerm,
                 Status = status,
                 SortOrder = sortOrder,
+                CurrentPage = currentPage,
+                PageSize = pageSize,
+                TotalSites = totalSites,
                 WorkSites = workSites
             };
         }

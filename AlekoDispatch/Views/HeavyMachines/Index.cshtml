@@ -199,6 +199,57 @@ else
         </table>
     </div>
 
+    @if (Model.TotalPages > 1)
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+            <p class="text-muted small mb-2">
+                Showing page <strong>@Model.CurrentPage</strong>
+                of <strong>@Model.TotalPages</strong>
+                (@Model.TotalMachines total entries)
+            </p>
+
+            <nav aria-label="Heavy machines pagination">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.Category"
+                           asp-route-isOperational="@Model.IsOperational"
+                           asp-route-currentPage="@(Model.CurrentPage - 1)">
+                            Previous
+                        </a>
+                    </li>
+
+                    @for (int i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-searchTerm="@Model.SearchTerm"
+                               asp-route-category="@Model.Category"
+                               asp-route-isOperational="@Model.IsOperational"
+                               asp-route-currentPage="@i">
+                                @i
+                            </a>
+                        </li>
+                    }
+
+                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-searchTerm="@Model.SearchTerm"
+                           asp-route-category="@Model.Category"
+                           asp-route-isOperational="@Model.IsOperational"
+                           asp-route-currentPage="@(Model.CurrentPage + 1)">
+                            Next
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+
     @if (User.IsInRole("Administrator"))
     {
         @foreach (var machine in Model.Machines)

@@ -21,9 +21,10 @@ namespace AlekoDispatch.Controllers
         public async Task<IActionResult> Index(
             [FromQuery] string? searchTerm,
             [FromQuery] MachineType? category,
-            [FromQuery] bool? isOperational)
+            [FromQuery] bool? isOperational,
+            [FromQuery] int currentPage = 1)
         {
-            var model = await _machineService.GetAllAsync(searchTerm, category, isOperational);
+            var model = await _machineService.GetAllAsync(searchTerm, category, isOperational, currentPage);
             return View(model);
         }
 

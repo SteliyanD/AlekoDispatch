@@ -6,11 +6,11 @@
 
 - **Dispatch Dashboard (`Home`):** Displays live operational metrics (total/active sites, operational vs. maintenance units, today's shift logs and fuel consumption, registered users, and the 5 most recent work logs), adapting between a guest welcome view and an authenticated command center.
 
-- **Work Site Management (`WorkSites`):** Full CRUD lifecycle supporting `Planned`, `Active`, `Paused`, and `Completed` statuses, keyword search (name/location), status filtering, sorting (date or name), deletion protection for sites with historical logs, and detail views with allocated machinery and recent shift history.
+- **Work Site Management (`WorkSites`):** Full CRUD lifecycle supporting `Planned`, `Active`, `Paused`, and `Completed` statuses, keyword search (name/location), status filtering, sorting (date or name), server-side pagination (10 records/page), deletion protection for sites with historical logs, and detail views with allocated machinery and recent shift history.
 
-- **Heavy Machinery Fleet (`HeavyMachines`):** Full CRUD inventory across six equipment categories (`Excavator`, `Bulldozer`, `DumpTruck`, `HydraulicHammer`, `WheelLoader`, `Crusher`) with search, category/status filtering, accumulated engine hours, and complete service history on each machine's details page.
+- **Heavy Machinery Fleet (`HeavyMachines`):** Full CRUD inventory across six equipment categories (`Excavator`, `Bulldozer`, `DumpTruck`, `HydraulicHammer`, `WheelLoader`, `Crusher`) with search, category/status filtering, server-side pagination (10 records/page), accumulated engine hours, and complete service history on each machine's details page.
 
-- **Fleet Maintenance Ledger (`Maintenance`):** Tracks preventative maintenance and repairs (service date, machine, technician/workshop, description, engine hours at service, and cost in EUR) with total fleet spend aggregation, machine/keyword filtering, pagination, and record creation from either the main index (via machine dropdown) or directly from a machine's details page.
+- **Fleet Maintenance Ledger (`Maintenance`):** Tracks preventative maintenance and repairs (service date, machine, technician/workshop, description, engine hours at service, and cost in EUR) with total fleet spend aggregation, machine/keyword filtering, server-side pagination, and record creation from either the main index (via machine dropdown) or directly from a machine's details page.
 
 - **Daily Work Logs & Automated Telemetry (`DailyWorkLogs`):** Tracks shift date, linked employee profile, hours worked, fuel consumed (L), debris hauled (tons), and notes with multi-criteria filtering and server-side pagination (10 records/page).
   - *Immutable Log Integrity:* Intentionally omits an edit/update action (supporting create, read, and delete only) so an administrator cannot alter the hours an employee has already logged.
@@ -19,7 +19,7 @@
 
 - **Employee Payroll & Administration (`MyHours` & `Areas/Admin`):**
   - *Operator Self-Service (`DailyWorkLogs/MyHours`):* Authenticated employees can review their profile, hourly rate, monthly vs. all-time hours worked, and calculated earnings filtered by month, year, or work site.
-  - *Admin Employee Management (`/Admin/Employees`):* Dedicated `Administrator` area for managing operator profiles, updating hourly rates, handling the 3-status `EmployeeAccountStatus` approval workflow (pending approval, active, deactivated), promoting/demoting employee roles (with self-demotion protection), and inspecting individual employee shift histories and payroll totals (`/Admin/Employees/Details/{id}`).
+  - *Admin Employee Management (`/Admin/Employees`):* Dedicated `Administrator` area for managing operator profiles with search, status/role filtering, and server-side pagination (10 records/page); updating hourly rates; handling the 3-status `EmployeeAccountStatus` approval workflow (pending approval, active, deactivated); promoting/demoting employee roles (with self-demotion protection); and inspecting individual employee shift histories and payroll totals (`/Admin/Employees/Details/{id}`).
 
 - **Mobile-Responsive Interface:** Adapts navigation and dense operational tables for small viewports (`< 768px`), placing account controls at the top of the collapsed mobile menu and transforming data tables into full-content 2-column grid cards with zero hidden columns or horizontal scrolling.
 
