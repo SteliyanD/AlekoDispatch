@@ -267,7 +267,7 @@ namespace AlekoDispatch.Data
                     {
                         new DailyWorkLog
                         {
-                            LogDate = new DateTime(2026, 11, 12),
+                            LogDate = new DateTime(2026, 12, 12),
                             WorkSiteId = activeSite.Id,
                             HeavyMachineId = excavator.Id,
                             EmployeeProfileId = employeeProfile?.Id,
@@ -279,7 +279,7 @@ namespace AlekoDispatch.Data
                         },
                         new DailyWorkLog
                         {
-                            LogDate = new DateTime(2026, 11, 13),
+                            LogDate = new DateTime(2026, 12, 13),
                             WorkSiteId = activeSite.Id,
                             HeavyMachineId = dumpTruck.Id,
                             EmployeeProfileId = adminProfile?.Id,
