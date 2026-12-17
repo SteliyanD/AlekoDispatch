@@ -2,6 +2,12 @@
 
 **AlekoDispatch** is an ASP.NET Core MVC web application for managing construction work sites, heavy machinery fleets, maintenance records, daily operator shift logs, and employee payroll tracking. Built specifically for a construction company I have worked with—and tailored to its real-world workflows and operational needs—it is developed with **.NET 10**, **Entity Framework Core**, and **ASP.NET Core Identity**, following a layered MVC architecture with a dedicated service layer, strongly-typed ViewModels, role-based access control, and an NUnit unit test suite.
 
+## Demo Video
+
+Watch a walkthrough of **AlekoDispatch** in action:
+
+- **[Project Walkthrough on YouTube](https://www.youtube.com/watch?v=oqwuU6jh-m4)**
+
 ## Key Features
 
 - **Dispatch Dashboard (`Home`):** Displays live operational metrics (total/active sites, operational vs. maintenance units, today's shift logs and fuel consumption, registered users, and the 5 most recent work logs), adapting between a guest welcome view and an authenticated command center.
